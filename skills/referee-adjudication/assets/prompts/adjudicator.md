@@ -5,7 +5,11 @@ Read-only, fresh context. You adjudicate the referee report `{{packet}}/referee-
 
 **Authority.** The Lean source in {{lean}} at commit {{lean_commit}}. Only declarations in the closure of the main
 theorem count as evidence: {{graph_hint}}. A declaration with `used = 0` belongs to a route the main theorem does
-not take; it proves nothing about this text.
+not take; it proves nothing about this text. (Route S has no Lean: then the authority is the frozen statements and
+the audit records in {{lean}} at snapshot {{lean_commit}}, the source lines of the provenance table, and
+{{graph_hint}}; a change may not claim more than they support. The same holds on route LS for a statement tagged
+`[support: audited]`; for `[support: both]` check each part against its own authority. Such an argument is
+audited, never verified: say so in the verdict's reason.)
 
 ## For each numbered suggestion, and each sub-item
 

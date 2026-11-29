@@ -1,0 +1,4 @@
+interface:
+  display_name: "Simplification search"
+  short_description: "Search a mapped proof for simplifications, adopting only what two audits confirm"
+  default_prompt: "Use $simplification-search to run a round of simplification search on this proof map"

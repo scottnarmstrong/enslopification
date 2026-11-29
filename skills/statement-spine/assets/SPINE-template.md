@@ -72,6 +72,7 @@ caps, is written in SPINE-NATURAL.md.>
 - **Correspondence:** `<Namespace.declaration>` (<file>:<line> at <commit>), `used = 1`;
   relation <DIRECT | WEAKENING | COMPOSITION | CITED | NONE>. <Where the natural form would be
   stronger than the Lean's, the Lean's form is stated and one line says so.>
+- **Support** (route LS): `[support: lean]`, `[support: audited]` or `[support: both]`, from the intake.
 - **Consumers and dependencies:** used by <steps, statements>; uses <statements>; cites
   <standard result, exact source and number>.
 - **Home and allowance:** Part II <section>, <pages> pages.

@@ -33,9 +33,9 @@ usage: package_build.sh --source DIR --commit SHA --out DIR --targets "T1 T2" [o
   --dry-run           print the plan and change nothing
   -h, --help          this text
 
-example (the Yang-Mills release: 2.2 GB in two parts):
-  package_build.sh --source src/OpenAI-YM-20261028 --commit 3456e5e75cf8d4cd558955a5c7638fba2d68f464 \
-      --out release --name ym-build-3456e5e.tgz --targets "WilsonReference WilsonConstruction"
+example (campaign A: 2.2 GB in two parts):
+  package_build.sh --source src/development --commit 0123456789abcdef0123456789abcdef01234567 \
+      --out release --name build-0123456.tgz --targets "Headline Construction"
 EOF
 }
 

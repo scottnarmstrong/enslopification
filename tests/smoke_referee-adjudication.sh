@@ -26,6 +26,7 @@ has() { grep -qF -- "$1" "$T/out" || { cat "$T/out" >&2; fail "output lacks: $1"
 expect_rc 0 "adjudication_summary.py --help" "${PY[@]}" "$SK/scripts/adjudication_summary.py" --help
 expect_rc 0 "compare_statements.py --help" "${PY[@]}" "$SK/scripts/compare_statements.py" --help
 expect_rc 0 "render_pages.sh -h" bash "$SK/scripts/render_pages.sh" -h
+expect_rc 0 "rename_sweep.py --help" "${PY[@]}" "$SK/scripts/rename_sweep.py" --help
 
 # 2. adjudication_summary.py
 cat > "$T/part1.md" <<'EOF'
@@ -68,13 +69,13 @@ expect_rc 0 "missing Lean facts: a warning by default" "${PY[@]}" "$S" "$T/nofac
 expect_rc 1 "missing Lean facts: a failure with --strict" "${PY[@]}" "$S" "$T/nofacts.md" --strict
 expect_rc 2 "a missing file" "${PY[@]}" "$S" "$T/none.md"
 # the driver saves every adjudication as <unit>/adjudicate/adjudication.md: the unit names the report
-mkdir -p "$T/run/part1/adjudicate" "$T/run/uv/adjudicate"
+mkdir -p "$T/run/part1/adjudicate" "$T/run/mid/adjudicate"
 cp "$T/part1.md" "$T/run/part1/adjudicate/adjudication.md"
-cp "$T/part1.md" "$T/run/uv/adjudicate/adjudication.md"
+cp "$T/part1.md" "$T/run/mid/adjudicate/adjudication.md"
 expect_rc 0 "same-named files told apart by unit" "${PY[@]}" "$S" "$T"/run/*/adjudicate/adjudication.md \
-  --expect part1=5 --expect uv=5 --part counts
+  --expect part1=5 --expect mid=5 --part counts
 has "| part1 | 7 |"
-has "| uv | 7 |"
+has "| mid | 7 |"
 expect_rc 0 "an explicit report name" "${PY[@]}" "$S" "first=$T/part1.md" --expect first=5 --part counts
 has "| first | 7 |"
 
@@ -105,6 +106,29 @@ sed -i 's/\\label{eq:1}//' "$T/new/a.tex"
 expect_rc 1 "a label removed" "${PY[@]}" "$C" "$T/old" "$T/new"
 has "LABEL-REMOVED eq:1"
 expect_rc 2 "a missing directory" "${PY[@]}" "$C" "$T/old" "$T/nonexistent"
+# strict mode (review finding, minor): an added statement or label fails; by default it is only a note
+cp "$T/old/a.tex" "$T/new/a.tex"
+expect_rc 0 "strict: identical sources" "${PY[@]}" "$C" "$T/old" "$T/new" --strict
+printf '\\begin{lemma}\\label{lem:new}\nNew.\n\\end{lemma}\n' >> "$T/new/a.tex"
+expect_rc 0 "an added statement is a note by default" "${PY[@]}" "$C" "$T/old" "$T/new"
+has "ADDED lem:new"
+expect_rc 1 "strict: an added statement fails" "${PY[@]}" "$C" "$T/old" "$T/new" --strict
+has "ADDED lem:new"
+has "LABEL-ADDED lem:new"
+cp "$T/old/a.tex" "$T/new/a.tex"
+printf '\\section{Extra}\\label{sec:extra}\n' >> "$T/new/a.tex"
+expect_rc 0 "an added label alone is a note by default" "${PY[@]}" "$C" "$T/old" "$T/new"
+expect_rc 1 "strict: an added label fails" "${PY[@]}" "$C" "$T/old" "$T/new" --strict
+has "LABEL-ADDED sec:extra"
+expect_rc 2 "strict excludes --labels" "${PY[@]}" "$C" "$T/old" "$T/new" --strict --labels thm:main
+# the diff audit uses it: the milestone config's build command lists the difference and never stops the audit
+printf '\\begin{lemma}\\label{lem:new}\nNew.\n\\end{lemma}\n' >> "$T/new/a.tex"
+BUILD="$("${PY[@]}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["stages"][0]["build"][0])' "$SK/assets/rollout.milestone.example.json")"
+BUILD="${BUILD//\{\{referee_scripts\}\}/$SK/scripts}"; BUILD="${BUILD//\{\{previous\}\}/$T/old}"; BUILD="${BUILD//\{\{snapshot\}\}/$T/new}"
+expect_rc 0 "the milestone build runs compare_statements --strict and exits 0" bash -c "$BUILD"
+has "ADDED lem:new"
+has "[compare_statements --strict: exit status 1]"
+cp "$T/old/a.tex" "$T/new/a.tex"
 # a natural spine in Markdown declares no environment: maintheorem is compared by default
 printf '# Spine\n\n\\begin{maintheorem}\\label{thm:main}\nFor every $x$.\n\\end{maintheorem}\n\\begin{lemma}\\label{lem:s}\nS.\n\\end{lemma}\n' > "$T/spine.md"
 printf '\\section{Setting}\n\\begin{maintheorem}\\label{thm:main}\nFor every $x$.\n\\end{maintheorem}\n' > "$T/setting.tex"
@@ -114,6 +138,30 @@ has "maintheorem"
 sed -i 's/every \$x\$/every $y$/' "$T/setting.tex"
 expect_rc 1 "a changed main theorem" "${PY[@]}" "$C" "$T/spine.md" "$T/setting.tex" --labels thm:main --allow-label-changes
 has "CHANGED thm:main"
+
+# 3b. rename_sweep.py: counted, protected renames
+mkdir -p "$T/ren"
+printf 'The field and the random field; older field_1 and \\field.\n' > "$T/ren/a.tex"
+printf 'A field again.\n' > "$T/ren/b.tex"
+printf '# comment\nfield\tmedium\n' > "$T/ren/r.tsv"
+printf 'random field\n' > "$T/ren/p.txt"
+RS="$SK/scripts/rename_sweep.py"
+cp "$T/ren/a.tex" "$T/ren/a.orig"
+expect_rc 0 "rename sweep, dry run" "${PY[@]}" "$RS" "$T/ren/r.tsv" "$T/ren" --protect "$T/ren/p.txt" --tsv "$T/ren/counts.tsv"
+has "(dry run) 4 replacement(s) in 2 of 2 file(s), 1 kept inside protected terms"
+cmp -s "$T/ren/a.tex" "$T/ren/a.orig" || fail "a dry run changed a file"
+grep -q "^field	.*a.tex	3	1$" "$T/ren/counts.tsv" || fail "counts.tsv should record 3 replaced and 1 kept in a.tex"
+expect_rc 0 "rename sweep, apply" "${PY[@]}" "$RS" "$T/ren/r.tsv" "$T/ren" --protect "$T/ren/p.txt" --apply
+grep -qF 'The medium and the random field; older medium_1 and \medium.' "$T/ren/a.tex" || fail "a.tex wrongly rewritten"
+grep -qF 'A medium again.' "$T/ren/b.tex" || fail "b.tex not rewritten"
+ok "protected term and word boundaries kept"
+printf 'random field\tstochastic medium\n' > "$T/ren/r2.tsv"
+expect_rc 1 "a rename of a protected term is refused" "${PY[@]}" "$RS" "$T/ren/r2.tsv" "$T/ren" --protect "$T/ren/p.txt"
+printf 'a medium and\nthe random field\n' > "$T/ren/c.tex"
+printf 'medium\trandom field\n' > "$T/ren/r4.tsv"
+expect_rc 1 "a rename that would create a protected term is refused" "${PY[@]}" "$RS" "$T/ren/r4.tsv" "$T/ren/c.tex" --protect "$T/ren/p.txt" --apply
+grep -qF 'a medium and' "$T/ren/c.tex" || fail "a failed sweep wrote a file"
+expect_rc 2 "a missing renames file" "${PY[@]}" "$RS" "$T/ren/none.tsv" "$T/ren"
 
 # 4. render_pages.sh on a generated three-page PDF
 if command -v pdftoppm >/dev/null 2>&1 && command -v pdfinfo >/dev/null 2>&1; then
@@ -167,7 +215,8 @@ for cfg in configs:
     texts = []
     for st in c["stages"]:
         assert st.get("kind") in ("write", "review", "verdict"), f"{cfg}: bad stage kind"
-        paths = ([st["prompt"]] if "prompt" in st else []) + list(st.get("reviews", {}).values())
+        paths = ([st["prompt"]] if "prompt" in st else []) + [
+            (r["prompt"] if isinstance(r, dict) else r) for r in st.get("reviews", {}).values()]
         paths = [x for p in paths for x in (p if isinstance(p, list) else [p])]
         for p in paths:
             assert p.startswith("{{templates}}/"), f"{cfg}: template {p} is not under {{{{templates}}}}"
@@ -224,12 +273,12 @@ fi
 FAKE="$ROOT/tests/fake_agent.py"
 if [ -f "$DRIVER" ] && [ -f "$FAKE" ]; then
   P="$T/apply"
-  mkdir -p "$P/ms/part1" "$P/ms/part2" "$P/lean" "$P/ref/part1/referee" "$P/ref/uv/referee" \
-           "$P/adj/part1/adjudicate" "$P/adj/uv/adjudicate"
+  mkdir -p "$P/ms/part1" "$P/ms/part2" "$P/lean" "$P/ref/part1/referee" "$P/ref/mid/referee" \
+           "$P/adj/part1/adjudicate" "$P/adj/mid/adjudicate"
   printf '\\section{Setting}\\label{sec:one}\nWe prove a bound.\n' > "$P/ms/part1/01-setting.tex"
   printf '\\section{Step}\\label{sec:B}\nWe prove a bound.\n' > "$P/ms/part2/B-section.tex"
   printf '\\section{Limit}\\label{sec:E}\nWe prove a bound.\n' > "$P/ms/part2/E-one.tex"
-  for u in part1 uv; do echo "Suggestions: 1" > "$P/ref/$u/referee/report.md"; cp "$T/part1.md" "$P/adj/$u/adjudicate/adjudication.md"; done
+  for u in part1 mid; do echo "Suggestions: 1" > "$P/ref/$u/referee/report.md"; cp "$T/part1.md" "$P/adj/$u/adjudicate/adjudication.md"; done
   echo "-- lean" > "$P/lean/Main.lean"
   cat > "$P/agents.json" <<EOF
 {"writer": {"argv": ["python3", "-I", "$FAKE"], "model": "fake-w", "family": "fake-a", "stdout": "log", "timeout_s": 120},
@@ -257,7 +306,8 @@ else
 fi
 
 # 6c. every reviewer prompt asks for the sources consulted; the typography report format parses for check_coverage.py
-for f in adjudicator.md confirmation-reviewer.md referee.md comparison.md exposition-reviewer.md typography-reviewer.md; do
+for f in adjudicator.md confirmation-reviewer.md referee.md comparison.md exposition-reviewer.md typography-reviewer.md \
+         author-persona.md diff-audit.md comprehension-test.md; do
   grep -q "Sources consulted" "$SK/assets/prompts/$f" || fail "$f does not ask for the sources consulted"
 done
 ok "every reviewer prompt asks for the sources consulted"

@@ -9,7 +9,9 @@
     "is appended to its prompt.",
     "The editor integrates the proposals, recompiles, reruns cross_refs.py, then runs the targeted re-check.",
     "Statements: the approved natural spine (spine) is the authority; the frozen contracts (contracts) are the record",
-    "it must cover. Both are protected: a repair that needs a frozen statement changed is reported as DRIFT."
+    "it must cover. Both are protected: a repair that needs a frozen statement changed is reported as DRIFT.",
+    "Route S: contracts is spine/CONTRACTS.md and lean the directory of the source and the audit reports (the values",
+    "are listed in the _vars_doc of the writing-workflow section-cycle config); nothing here reads a Lean file."
   ],
   "workdir": ".",
   "agents": ["../agents.json", "../../writing-workflow/assets/agents.example.json"],
@@ -18,6 +20,7 @@
   "protect_exclude": ["*.aux", "*.log", "*.pdf", "*.out", "*.toc", "*.fls", "*.fdb_latexmk", "*.bbl", "*.blg",
                       "*.synctex.gz", "*.bcf", "*.run.xml"],
   "vars": {
+    "route_note": "",
     "templates": "{{driver_dir}}/../../cross-section-consistency/assets/prompts",
     "standards": "{{driver_dir}}/../../exposition-standards/scripts",
     "common": "{{driver_dir}}/../assets/prompts/writer-common.md",
@@ -29,15 +32,15 @@
     "notation": "{{work}}/NOTATION.md",
     "manuscript": "SET-ME: the canonical manuscript directory",
     "report": "SET-ME: the merged mismatch table of the routed-inputs check",
-    "lean": "SET-ME: the Lean source at the pinned commit",
+    "lean": "SET-ME: the Lean source at the pinned commit (route S: the directory of the frozen statements and the source lines)",
     "lean_commit": "SET-ME: the pinned commit",
     "graph_db": "SET-ME: the dependency database built by lean-dependency-graph",
     "graph_hint": "query the dependency database with sqlite3 -readonly {{graph_db}} (table nodes: name, kind, module, path, line, used); only rows with used = 1 count"
   },
   "units": {
     "I": {"title": "the opening part", "vars": {"number": "1 to 9", "files": "part1/*.tex"}},
-    "D": {"title": "Activities and the inductive step", "vars": {"number": "13", "files": "part2/D-*.tex"}},
-    "E": {"title": "Trajectories, marked fields and ultraviolet convergence",
+    "D": {"title": "one stage of the construction", "vars": {"number": "13", "files": "part2/D-*.tex"}},
+    "E": {"title": "the next stage of the construction",
           "vars": {"number": "14", "files": "part2/E-*.tex"}}
   },
   "stages": [

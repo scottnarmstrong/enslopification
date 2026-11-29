@@ -11,4 +11,4 @@ problem, in that order: apply it, or decline it with a mathematical reason. Do n
 
 Write `response-{{stage}}.tsv` (header `finding	decision	edit	check`, one row per item, exact old and new text located
 by quoted text). Keep every label, the shape limits and the allowance of {{pages}} pages. Update standalone.pdf,
-correspondence.tsv, NOTES.md, REQUESTS.md and partI-edits.md.
+correspondence.tsv (routes L and LS only), NOTES.md, REQUESTS.md and partI-edits.md.

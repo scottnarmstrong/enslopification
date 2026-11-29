@@ -1,21 +1,25 @@
 {
   "_doc": [
     "Agent profiles for agent_cli.py and rollout.py (writing-workflow skill; field table in references/driver.md).",
+    "Command lines and model names below are placeholders: put in the CLIs you have, and check their flags with --help.",
     "Writers and reviewers of the same packet must come from different model families ('family').",
     "Writers run at extra-high effort for drafts and revisions and at high effort ('writer-high') for last fixes;",
     "reviewers run in a fresh context with read-only tools.",
+    "QUOTA (L55): before the first fan-out the author approves, per role, the model, the effort and the number of",
+    "concurrent agents (the 'limits' of the rollout config). Size waves to the quota, not to the number of sections;",
+    "no agent starts agents of its own. Record the approval in the notes of each profile.",
     "Before a round, run the permission preflight: agent_cli.py --agents agents.json --profile reviewer --preflight",
-    "--read <a Lean file> --run \"sqlite3 -readonly <graph.sqlite> 'select count(*) from nodes where used = 1'\"",
+    "--read <a source file> --run \"sqlite3 -readonly <graph.sqlite> 'select count(*) from nodes where used = 1'\"",
     "Least privilege: writers write only in their stage directory; reviewers cannot write at all (see",
-    "references/agent-profiles.md). Command-line flags change between CLI versions: check them with --help."
+    "references/agent-profiles.md)."
   ],
   "writer": {
-    "_doc": "Codex CLI; the workspace-write sandbox rooted at the stage directory ({{cwd}}) lets it write only there.",
-    "argv": ["codex", "exec", "-m", "{{model}}", "-c", "model_reasoning_effort={{effort}}",
+    "_doc": "A CLI with a workspace-write sandbox rooted at the stage directory ({{cwd}}): it can write only there. Approved by the author: model WRITER-MODEL, effort xhigh, 4 concurrent (limits.writer); date: SET-ME.",
+    "argv": ["writer-cli", "exec", "-m", "{{model}}", "-c", "model_reasoning_effort={{effort}}",
              "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", "{{cwd}}", "-"],
-    "model": "gpt-6.1-sol",
+    "model": "WRITER-MODEL",
     "effort": "xhigh",
-    "family": "openai",
+    "family": "family-a",
     "stdin": "prompt",
     "stdout": "log",
     "timeout_s": 14400,
@@ -28,23 +32,23 @@
     "effort": "high"
   },
   "writer-unsandboxed": {
-    "_doc": "No sandbox, each writer in a dedicated directory, for writers whose tools the sandbox blocks (a TeX installation that writes caches). Use only together with 'protect' in the rollout config, which fails the job loudly if a protected path changes.",
+    "_doc": "No sandbox, each writer in a dedicated directory, for writers whose tools the sandbox blocks (a TeX installation that writes caches). Use only together with 'protect' in the rollout config, which fails the job loudly if a protected path changes. That is change detection by hashes after the job, not enforcement: the writer is not confined, and a write outside the protected paths is not seen.",
     "extends": "writer",
-    "argv": ["codex", "exec", "-m", "{{model}}", "-c", "model_reasoning_effort={{effort}}",
+    "argv": ["writer-cli", "exec", "-m", "{{model}}", "-c", "model_reasoning_effort={{effort}}",
              "--dangerously-bypass-approvals-and-sandbox", "--skip-git-repo-check", "-C", "{{cwd}}", "-"]
   },
   "reviewer": {
-    "_doc": "Claude Code in print mode; read-only tools (diff compares a proposal with the live file it replaces, as confirmation reviews do); prints its report, which the runner saves (it never needs write permission). read_dirs: every directory it must read besides its working directory (override it in the rollout config's vars).",
-    "argv": ["claude", "-p", "--model", "{{model}}", "--effort", "{{effort}}",
+    "_doc": "A print-mode CLI with read-only tools (diff compares a proposal with the live file it replaces, as confirmation reviews do); it prints its report, which the runner saves (it never needs write permission). read_dirs: every directory it must read besides its working directory (override it in the rollout config's vars). Approved by the author: model REVIEWER-MODEL, effort high, 6 concurrent (limits.reviewer); date: SET-ME.",
+    "argv": ["reviewer-cli", "-p", "--model", "{{model}}", "--effort", "{{effort}}",
              "--tools", "Read,Grep,Glob,Bash",
              "--allowedTools", "Read", "Grep", "Glob", "Bash(sqlite3 -readonly:*)", "Bash(grep:*)", "Bash(wc:*)",
              "Bash(ls:*)", "Bash(sha256sum:*)", "Bash(diff:*)", "Bash(pdfinfo:*)", "Bash(pdftotext:*)",
              "--disallowedTools", "Edit", "Write", "NotebookEdit",
              "--add-dir", "{{read_dirs}}",
              "--output-format", "text"],
-    "model": "opus",
+    "model": "REVIEWER-MODEL",
     "effort": "high",
-    "family": "anthropic",
+    "family": "family-b",
     "stdin": "prompt",
     "stdout": "report",
     "timeout_s": 10800,
@@ -53,9 +57,15 @@
     "vars": {"read_dirs": ["{{cwd}}"]},
     "fail_patterns": ["usage limit", "rate limit", "rate_limit", "quota exceeded", "you've hit your"]
   },
+  "reviewer-strict": {
+    "_doc": "The reviewer of the section cycle: the runner cuts progress text before the report (report_start) and accepts a report only if its last block has a coverage line and a verdict line (require_last_block; L22). The review templates of this skill ask for that closing block. Other skills' reviewers use 'reviewer', whose templates do not.",
+    "extends": "reviewer",
+    "report_start": "(?im)^\\W*sources consulted",
+    "require_last_block": ["(?im)^\\W*coverage\\b", "(?im)^\\W*verdict\\b"]
+  },
   "referee": {
     "_doc": "A referee reading a whole frozen draft (referee-adjudication skill). Any strong model of a family other than the writers' will do.",
     "extends": "reviewer",
-    "model": "fable"
+    "model": "REFEREE-MODEL"
   }
 }

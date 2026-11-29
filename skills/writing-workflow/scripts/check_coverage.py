@@ -6,19 +6,26 @@ Labels mode. The labels come from a register (a Markdown table or a TSV file: --
 (--labels, --labels-file). Every label that no report mentions is listed. A label that no report names is a
 coverage gap: no reviewer reported on it by name. A label that a report names is NOT thereby reviewed: the check
 reads the reports' text, not the work behind them. A mention is a whole-token match of the label (lem:B1 does not
-match lem:B10), case-sensitive, so ask reviewers to name statements by their labels.
+match lem:B10), case-sensitive, so ask reviewers to name statements by their labels. It is a label check, not a
+citation check: one mention can stand for ten citations of the same lemma, so it cannot show that every citation
+site was compared (that is one verdict per citation ID from cross_refs.py of cross-section-consistency).
 
 Pages mode (--pages A-B). Every page of the range must appear in some report's defects table (a Markdown table
 whose first column is "Page") or on its "Clean pages:" line (also accepted: "... pages are clean: ..."). Ranges
 such as "2-5, 7-13 and 15" (hyphens or dashes) are expanded; a cell such as "1 vs 6" counts both pages. A page in
 neither place was not reported as inspected; a page listed was only reported as inspected.
 
+With --row-pattern REGEX a mention counts only on a line that also matches REGEX (one report table row holding both
+the id and its verdict word); the cross-section sweep uses it with the citation ids of cross_refs.py. Then every
+label must have exactly one verdict: two rows (or one row naming several labels) whose verdict words differ are
+reported as CONFLICTING VERDICTS and fail.
+
 REPORT arguments are files, or directories whose *.md files are read, except the driver's prompt files
 (prompt*.md). Register cells may hold several labels separated by commas, semicolons or spaces.
 
 Usage:
   check_coverage.py [--register FILE]... [--column NAME] [--where COL=VALUE]... [--tex FILE]... [--env ENV]...
-                    [--labels L1,L2] [--labels-file FILE] [--report-only] REPORT...
+                    [--labels L1,L2] [--labels-file FILE] [--row-pattern REGEX] [--report-only] REPORT...
   check_coverage.py --pages A-B [--report-only] REPORT...
 Exit status: 0 everything covered, or --report-only; 1 a label or page is not covered; 2 usage or input error
 (no report file, unreadable file, no table with the column, no labels found; with --report-only, no labels is a
@@ -210,9 +217,19 @@ def report_pages(text: str) -> tuple[set[int], set[int], bool, bool]:
 
 # ----------------------------------------------------------------------------------------------- modes
 
-def mentioned(label: str, texts: list[str]) -> bool:
+def mentioned(label: str, texts: list[str], row: re.Pattern | None = None) -> bool:
+    """A whole-token mention; with `row`, only on a line that also matches it (a verdict on the same table row)."""
     pat = re.compile(r"(?<![A-Za-z0-9:._-])" + re.escape(label) + r"(?![A-Za-z0-9:_-])(?!\.[A-Za-z0-9])")
-    return any(pat.search(t) for t in texts)
+    if row is None:
+        return any(pat.search(t) for t in texts)
+    return any(pat.search(ln) and row.search(ln) for t in texts for ln in t.splitlines())
+
+
+def verdicts(label: str, texts: list[str], row: re.Pattern) -> set[str]:
+    """Every verdict (group 1 of `row`, else the whole match) on a line that mentions `label`."""
+    pat = re.compile(r"(?<![A-Za-z0-9:._-])" + re.escape(label) + r"(?![A-Za-z0-9:_-])(?!\.[A-Za-z0-9])")
+    return {(m.group(1) if row.groups else m.group(0)).strip() for t in texts for ln in t.splitlines()
+            if pat.search(ln) for m in row.finditer(ln)}
 
 
 def labels_mode(a: argparse.Namespace, reports: list[Path]) -> int:
@@ -240,13 +257,25 @@ def labels_mode(a: argparse.Namespace, reports: list[Path]) -> int:
         print("check_coverage: no labels found in the given sources (check --env, --column, --where)")
         return 0 if a.report_only else 2
     texts = [read(p) for p in reports]
-    gaps = [lab for lab in origin if not mentioned(lab, texts)]
+    try:
+        row = re.compile(a.row_pattern) if a.row_pattern else None
+    except re.error as e:
+        raise InputError(f"--row-pattern: bad regex: {e}") from None
+    gaps = [lab for lab in origin if not mentioned(lab, texts, row)]
     for lab in gaps:
         print(f"NOT MENTIONED\t{lab}\t{origin[lab]}")
-    print(f"check_coverage: {len(origin)} label(s); {len(origin) - len(gaps)} mentioned in {len(reports)} "
-          f"report(s), {len(gaps)} never mentioned. A label no report names was not reviewed by name; a label "
-          f"that is named is not thereby reviewed.")
-    return 1 if gaps and not a.report_only else 0
+    conflicts = []
+    if row:        # exactly one verdict per label: two rows, or one row naming several labels, must agree
+        for lab in origin:
+            vs = verdicts(lab, texts, row)
+            if len(vs) > 1:
+                conflicts.append(lab)
+                print(f"CONFLICTING VERDICTS\t{lab}\t{', '.join(sorted(vs))}")
+    how = f" on a line matching {a.row_pattern!r}" if row else ""
+    print(f"check_coverage: {len(origin)} label(s); {len(origin) - len(gaps)} mentioned{how} in {len(reports)} "
+          f"report(s), {len(gaps)} never mentioned" + (f", {len(conflicts)} with conflicting verdicts" if row else "")
+          + ". A label no report names was not reviewed by name; a label that is named is not thereby reviewed.")
+    return 1 if (gaps or conflicts) and not a.report_only else 0
 
 
 def pages_mode(a: argparse.Namespace, reports: list[Path]) -> int:
@@ -294,6 +323,9 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"environments whose labels count (default: {', '.join(DEFAULT_ENVS)})")
     ap.add_argument("--labels", action="append", default=[], metavar="L1,L2", help="labels given directly")
     ap.add_argument("--labels-file", metavar="FILE", help="labels, one or more per line ('#' starts a comment)")
+    ap.add_argument("--row-pattern", metavar="REGEX",
+                    help="a label counts as mentioned only on a line that also matches REGEX, e.g. "
+                         "'\\b(MATCH|MISMATCH)\\b' with --column id: one verdict per citation id")
     ap.add_argument("--pages", metavar="A-B", help="pages mode: the range every page of which must be covered")
     ap.add_argument("--report-only", action="store_true", help="list the gaps, never fail on them")
     a = ap.parse_args(argv)

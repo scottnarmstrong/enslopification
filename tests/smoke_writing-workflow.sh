@@ -151,10 +151,10 @@ has "$T/last.out" "NOT MENTIONED	eq:B1-inner"
 printf '\\begin{maintheorem}\\label{thm:M}\nM.\n\\end{maintheorem}\n' > main-thm.tex
 expect_rc 1 $PY "$SC/check_coverage.py" --tex main-thm.tex r1
 has "$T/last.out" "NOT MENTIONED	thm:M	main-thm.tex:1 (maintheorem)"
-printf '| id | kind | section |\n|---|---|---|\n| `thm:IV` | theorem | 15 |\n| prop:FC | proposition | 15 |\n| lem:C1 | lemma | 12 |\n' > REG.md
-printf 'thm:IV passes.\n' > owner.md
+printf '| id | kind | section |\n|---|---|---|\n| `thm:P1` | theorem | 15 |\n| prop:P2 | proposition | 15 |\n| lem:C1 | lemma | 12 |\n' > REG.md
+printf 'thm:P1 passes.\n' > owner.md
 expect_rc 1 $PY "$SC/check_coverage.py" --register REG.md --where section=15 owner.md
-has "$T/last.out" "NOT MENTIONED	prop:FC	REG.md:4"
+has "$T/last.out" "NOT MENTIONED	prop:P2	REG.md:4"
 hasnt "$T/last.out" "lem:C1"
 printf '# commit: abc\nid\tcited_label\nC1\tlem:E1; lem:E2\nC2\tlem:E2\n' > pair.tsv
 printf 'lem:E1 MATCH, lem:E2 MISMATCH.\n' > routed.md
@@ -180,13 +180,22 @@ printf '| Page | Quote | Defect | Fix |\n|---|---|---|---|\n| 21 | x | y | z |\n
 expect_rc 1 $PY "$SC/check_coverage.py" --pages 14-23 typo2.md
 has "$T/last.out" "NOT COVERED	pages 14, 20, 23"
 expect_rc 2 $PY "$SC/check_coverage.py" --pages 14 typo2.md
+# one verdict per inventory ID (R3 item 6): a grouped row plus a conflicting second row for C1 fails
+printf 'id\nC1\nC2\n' > ids.tsv
+printf '| C1, C2 | MATCH |\n| C1 | MISMATCH |\n' > conflict.md
+expect_rc 1 $PY "$SC/check_coverage.py" --register ids.tsv --column id --row-pattern '\b(MATCH|MISMATCH)\b' conflict.md
+has "$T/last.out" "CONFLICTING VERDICTS	C1	MATCH, MISMATCH"
+printf '| C1, C2 | MATCH |\n| C1 | MATCH |\n' > agree.md
+expect_rc 0 $PY "$SC/check_coverage.py" --register ids.tsv --column id --row-pattern '\b(MATCH|MISMATCH)\b' agree.md
+printf '| C1, C2 | MATCH / MISMATCH |\n' > mixed.md
+expect_rc 1 $PY "$SC/check_coverage.py" --register ids.tsv --column id --row-pattern '\b(MATCH|MISMATCH)\b' mixed.md
 pass "check_coverage: labels from TeX environments (maintheorem by default), a register (--where, --column), a list; whole-token mentions; prompt files skipped; pages from defects tables and clean-pages lines"
 
 # ------------------------------------------------------------------ rollout: synthetic project
 P="$T/proj"
 mkdir -p "$P/ms/part1" "$P/ms/part2" "$P/work/spine" "$P/lean"
-printf '\\section{Infinite volume}\\label{sec:F}\n' > "$P/ms/part2/F-section.tex"
-printf '\\section{Coupling reset}\\label{sec:C}\n' > "$P/ms/part2/C-section.tex"
+printf '\\section{First pilot}\\label{sec:F}\n' > "$P/ms/part2/F-section.tex"
+printf '\\section{Second pilot}\\label{sec:C}\n' > "$P/ms/part2/C-section.tex"
 for f in 01-introduction 02-setting 03-principal; do printf '\\section{%s}\n' "$f" > "$P/ms/part1/$f.tex"; done
 printf '%s\n' '\documentclass{article}' '\usepackage{amsthm}' '\newtheorem{maintheorem}{Theorem}' \
   '\newtheorem{theorem}{Theorem}[section]' '\newtheorem{proposition}[theorem]{Proposition}' \
@@ -227,8 +236,8 @@ For every admissible choice, the bound holds.
 
 ## 4. Principal statements
 
-\begin{proposition}[IV]\label{thm:IV}
-The infinite-volume limit exists.
+\begin{proposition}[P1]\label{thm:P1}
+The limit exists.
 \end{proposition}
 
 ## 6. Clause map
@@ -246,7 +255,8 @@ echo "-- lean" > "$P/lean/Main.lean"
 cat > "$P/agents.json" <<EOF
 {"writer": {"argv": ["python3", "-I", "$FAKE"], "model": "fake-w", "effort": "high", "family": "fake-a", "stdout": "log", "timeout_s": 120},
  "writer-high": {"extends": "writer", "effort": "low"},
- "reviewer": {"argv": ["python3", "-I", "$FAKE"], "model": "fake-r", "effort": "high", "family": "fake-b", "stdout": "report", "min_chars": 2000, "timeout_s": 120}}
+ "reviewer": {"argv": ["python3", "-I", "$FAKE"], "model": "fake-r", "effort": "high", "family": "fake-b", "stdout": "report", "min_chars": 2000, "timeout_s": 120},
+ "reviewer-strict": {"extends": "reviewer"}}
 EOF
 VARS=(--var "manuscript=$P/ms" --var "lean=$P/lean" --var lean_commit=3456e5e --var "graph_db=$P/work/graph.sqlite"
       --var "work=$P/work" --var "disclosure=$P/work/DISCLOSURE.md")
@@ -273,9 +283,9 @@ has "$T/last.out" "build: python3 -I .*/clause_map_check.py --rows-only --map .*
 has "$T/last.out" "build: python3 -I .*/check_allowance.py --pdf .*/F/w3/standalone.pdf --pages 8"
 if grep -rl '{{' wd0/.dry-run > /dev/null; then die "unrendered placeholder in a dry-run prompt"; fi
 D=wd0/.dry-run
-has $D/F/w1/prompt.md "C — Path actions and the coupling reset"
+has $D/C/w1/prompt.md "C — A pilot section on the other side, a hard one"
 has $D/F/w1/prompt.md "approved natural spine .*SPINE-NATURAL.md"
-has $D/F/r1/prompt-owner-thm_IV.md "SPINE-NATURAL.md: a main theorem must be byte for"
+has $D/F/r1/prompt-owner-thm_P1.md "SPINE-NATURAL.md: a main theorem must be byte for"
 has $D/F/r1/prompt-math.md "CLAUSE-MAP.tsv"
 has $D/setting/w1/prompt.md "of the opening part (a proposal"
 has $D/setting/w1/prompt.md "only those needed to state the main theorems"
@@ -288,8 +298,46 @@ expect_rc 2 $PY "$SC/rollout.py" "$CYCLE" --workdir wd0 --agents "$P/same-family
 has "$T/last.out" "same model family"
 sed 's/, "family": "fake-b"//' "$P/agents.json" > "$P/no-family.json"
 expect_rc 2 $PY "$SC/rollout.py" "$CYCLE" --workdir wd0 --agents "$P/no-family.json" "${VARS[@]}" --dry-run
-has "$T/last.out" "reviewer profile 'reviewer' has no 'family'"
+has "$T/last.out" "reviewer profile 'reviewer-strict' has no 'family'"
 pass "rollout --dry-run: SET-ME refused; 70 prompts for the opening, pilot and introduction units; natural spine, contracts and unit keys in the prompts; same-family or family-less reviewer refused"
+
+# Route S (review finding 1): the handoff bundle spine/{SPINE-NATURAL.md, CONTRACTS.md, GROUPS.tsv}, no SPINE.md,
+# no CLAUSE-MAP.tsv, no Lean directory. The cycle's templates, build and packet work with the documented values.
+mkdir -p "$P/workS/spine" "$P/source"
+cp "$P/work/spine/SPINE-NATURAL.md" "$P/workS/spine/"
+mkdir -p "$P/workS/spine/groups/G1/v2"; echo '\begin{lemma}\label{lem:g} G. \end{lemma}' > "$P/workS/spine/groups/G1/v2/statements.tex"
+echo "audit G1" > "$P/workS/spine/audit-G1.md"
+GH="$($PY -I -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$P/workS/spine/groups/G1/v2/statements.tex")"
+printf 'group\tversion\tfile\tsha256\taudit\tverdict\nG1\tv2\tgroups/G1/v2/statements.tex\t%s\taudit-G1.md\tFREEZE\n' "$GH" > "$P/workS/spine/GROUPS.tsv"
+head -1 "$P/workS/spine/GROUPS.tsv" > "$P/workS/spine/GROUPS-EMPTY.tsv"
+printf '| quantity | owner group | consumers | exact form |\n|---|---|---|---|\n| c0 | G1 | G2 | the constant of thm:A |\n' > "$P/workS/spine/CONTRACTS.md"
+for f in STYLE DETAIL-STANDARD NOTATION REGISTER; do echo "# $f" > "$P/workS/$f.md"; done
+RSV=(--var "work=$P/workS" --var "lean=$P/source" --var "contracts=$P/workS/spine/CONTRACTS.md" --var contracts_name=CONTRACTS.md
+     --var "clause_map=$P/workS/spine/GROUPS.tsv" --var map_name=GROUPS.tsv --var "map_check_args=--id-col '^group' --dest-col '^file' --manifest"
+     --var correspondence= --var "route_note=There is no Lean: the authority is the frozen statements."
+     --var "authority=There is no Lean: the authority is the frozen statements.")
+ROS() { $PY "$SC/rollout.py" "$@" --agents "$P/agents.json" "${VARS[@]}" "${RSV[@]}"; }
+expect_rc 0 ROS "$CYCLE" --workdir wdS0 --dry-run
+if grep -rl '{{' wdS0/.dry-run > /dev/null; then die "unrendered placeholder in a route-S dry-run prompt"; fi
+has "$T/last.out" "build: python3 -I .*/clause_map_check.py --rows-only --map .*/GROUPS.tsv --id-col '^group'.* --manifest"
+has "$T/last.out" "packet: .*CONTRACTS.md=.*/CONTRACTS.md GROUPS.tsv=.*/GROUPS.tsv"
+hasnt "$T/last.out" "SPINE.md="
+has wdS0/.dry-run/F/r1/prompt-math.md "GROUPS.tsv"
+has wdS0/.dry-run/F/w1/prompt.md "There is no Lean: the authority is the frozen statements"
+# one route-specific authority sentence in the reviewer prompt (R3 item 5): route S never says "the Lean at"
+has wdS0/.dry-run/F/r1/prompt-math.md "Mathematics: There is no Lean: the authority is the frozen statements"
+hasnt wdS0/.dry-run/F/r1/prompt-math.md "the Lean at"
+has wd0/.dry-run/F/r1/prompt-math.md "Mathematics: the Lean at "
+expect_rc 0 ROS "$FIXUP" --workdir wdS0 --dry-run
+expect_rc 0 ROS "$CYCLE" --workdir wdS --only F --stages w1,r1
+has wdS/F/r1/packet/build.txt "clause map: 1 row(s)"
+[[ -s wdS/F/r1/packet/GROUPS.tsv && -s wdS/F/r1/packet/CONTRACTS.md && -s wdS/F/r1/packet/SPINE-NATURAL.md \
+   && ! -e wdS/F/r1/packet/SPINE.md && ! -e wdS/F/r1/packet/CLAUSE-MAP.tsv && ! -e wdS/F/w1/correspondence.tsv ]] \
+  || die "route-S packet or writer deliverables"
+expect_rc 1 $PY "$SC/rollout.py" "$CYCLE" --workdir wdS2 --only F --stages w1,r1 --agents "$P/agents.json" "${VARS[@]}" "${RSV[@]}" \
+  --var "clause_map=$P/workS/spine/GROUPS-EMPTY.tsv"
+has wdS2/F/r1/build.txt "NO ROWS"
+pass "route S: the cycle and the fix-up render with the group manifest, CONTRACTS.md and no SPINE.md, Lean directory or correspondence table; a real w1 and r1 pass the build and freeze the route-S packet; an empty manifest stops r1"
 
 # allow_same_family: the run goes ahead with a warning in progress.log; a build runs before the packet is frozen.
 printf 'Task for {{key}}.\n' > "$P/task.md"
@@ -311,6 +359,38 @@ has "$P/wd-fail/U/r/build.txt" "\[exit 7\]"
 [[ ! -e "$P/wd-fail/U/r/rev.md" && ! -e "$P/wd-fail/U/r/packet" ]] || die "a review ran after a failed build"
 pass "allow_same_family warns in progress.log; build output frozen into the packet; a failing build stops the stage before any review"
 
+# A resumed stage accepts no stale evidence (review finding 10).
+# (a) a cached report is judged by the rules of a fresh one: a long report without the closing verdict block is rerun;
+cat > "$P/agents-strict.json" <<EOF
+{"writer": {"argv": ["python3", "-I", "$FAKE"], "family": "fake-a", "stdout": "log", "timeout_s": 120},
+ "reviewer": {"argv": ["python3", "-I", "$FAKE"], "family": "fake-b", "stdout": "report", "min_chars": 2000, "timeout_s": 120,
+              "require_last_block": ["(?im)^\\\\W*verdict\\\\b"]}}
+EOF
+cat > "$P/cached.json" <<EOF
+{"workdir": "wd-cached", "agents": "$P/agents-strict.json", "units": {"U": {"title": "a unit"}},
+ "stages": [{"name": "w", "kind": "write", "profile": "writer", "prompt": "$P/task.md", "expect": ["out.md"]},
+            {"name": "r", "kind": "review", "profile": "reviewer", "reviews": {"rev": "$P/task.md"}}]}
+EOF
+expect_rc 0 $PY "$SC/rollout.py" "$P/cached.json" --stages w
+mkdir -p "$P/wd-cached/U/r"
+$PY -c 'print("word " * 500)' > "$P/wd-cached/U/r/rev.md"
+rm -f "$T/calls.log"
+expect_rc 0 $PY "$SC/rollout.py" "$P/cached.json"
+[[ "$(calls 'U r rev')" == 1 ]] || die "a cached report without its closing verdict block was kept"
+has "$P/wd-cached/U/r/rev.md" "Verdict: PASS"
+# (b) a report whose prompt has changed since is not kept, and the stage stops;
+rm "$P/wd-small/U/r/.done"
+printf 'Task changed for {{key}}.\n' > "$P/task.md"
+expect_rc 1 $PY "$SC/rollout.py" "$P/small.json"
+has "$P/wd-small/progress.log" "STALE report: the prompt changed"
+printf 'Task for {{key}}.\n' > "$P/task.md"
+# (c) a resumed packet whose sources changed is refused: the stage must run under a new name.
+echo "edited after the freeze" >> "$P/wd-small/U/w/out.md"
+rm -f "$P/wd-small/U/r/.done"
+expect_rc 1 $PY "$SC/rollout.py" "$P/small.json"
+has "$P/wd-small/progress.log" "rerun the stage under a new name"
+pass "resume: a cached report without the closing block is rerun; a changed prompt or changed packet sources stop the stage (stale evidence), told to rerun under a new name"
+
 # Full cycle: a writer failure (retried), a check overrun (retried with the check output), an inbox request,
 # one NOT YET delivery.
 mkdir -p wd/F && printf '## Request from Section 12\nState the uniform bound for every admissible input.\n' > wd/F/INBOX.md
@@ -325,8 +405,8 @@ has wd/F/w1/prompt.md "State the uniform bound"
 hasnt wd/F/w2/prompt.md "State the uniform bound"
 has wd/F/inbox-archive.md "State the uniform bound"
 [[ ! -s wd/F/INBOX.md ]] || die "inbox not emptied"
-for j in math fresh prose owner-thm_IV owner-prop_FC; do [[ -s wd/F/r1/$j.md && -s wd/F/r2/$j.md ]] || die "missing review $j"; done
-[[ -s wd/C/r1/owner-thm_RG.md && ! -e wd/C/r1/owner-thm_IV.md ]] || die "owner reviews per principal statement"
+for j in math fresh prose owner-thm_P1 owner-prop_P2; do [[ -s wd/F/r1/$j.md && -s wd/F/r2/$j.md ]] || die "missing review $j"; done
+[[ -s wd/C/r1/owner-thm_P3.md && ! -e wd/C/r1/owner-thm_P1.md ]] || die "owner reviews per principal statement"
 expect_rc 0 $PY "$SC/verify_packet.py" wd/F/r1/packet
 [[ -f wd/F/d/packet/reviews-1/math.md && ! -e wd/F/d/packet/proposal/agent.log && ! -e wd/F/r1/packet/proposal/prompt.md ]] \
   || die "packet contents"
@@ -363,7 +443,7 @@ kill -9 "$pid"; wait "$pid" 2>/dev/null || true
 expect_rc 0 RO "$CYCLE" --workdir wd2 --only F --stages w1,r1
 has "$T/last.out" "adopting running job"
 [[ "$(calls 'F r1')" == 5 && "$(calls 'F w1 write')" == 1 ]] || die "jobs were rerun after the restart"
-for j in math fresh prose owner-thm_IV owner-prop_FC; do [[ -s wd2/F/r1/$j.md ]] || die "adopted report $j missing"; done
+for j in math fresh prose owner-thm_P1 owner-prop_P2; do [[ -s wd2/F/r1/$j.md ]] || die "adopted report $j missing"; done
 pass "resume after a killed driver: running reviewers adopted, nothing run twice"
 
 # Quota: the run stops without retrying; after the reset, a rerun resumes where it stopped.
@@ -452,5 +532,224 @@ print(f"{n} verdict patterns anchored")
 PYEOF
 has "$T/patterns.out" "verdict patterns anchored"
 pass "verdict patterns of every example config: the pass word right after 'Verdict', never inside a NOT YET line"
+
+# ------------------------------------------------------------------ assemble.py, check_labels.py, snapshot.sh, preflight.py
+for s in assemble.py check_labels.py preflight.py; do $PY "$SC/$s" --help > /dev/null || die "$s --help"; done
+bash "$SC/snapshot.sh" -h > /dev/null || die "snapshot.sh -h"
+pass "--help of assemble.py, check_labels.py, preflight.py and snapshot.sh -h"
+
+A="$T/as"; mkdir -p "$A/d" "$A/fz" "$A/out"; cd "$A"
+cat > fz/g.tex <<'EOF'
+\begin{theorem}[Main $x_{[0,1]}$]\label{thm:A}
+For all $x$, $f(x)\ge 0$.
+\end{theorem}
+\begin{lemma}\label{lem:B} B holds. \end{lemma}
+EOF
+cat > d/i.tex <<'EOF'
+\section{Intro}
+\begin{theorem}[Main $x_{[0,1]}$]\label{thm:A}
+For all $x$, $f(x) > 0$.  % a paraphrase
+\end{theorem}
+See Lemma 3.2 here, and Theorem 4 of [BK].
+EOF
+cat > d/s.tex <<'EOF'
+\section{Proofs}\label{sec:P}
+\begin{theorem}\label{thm:A} retyped \end{theorem}
+% a note between the statement and its proof
+\begin{proof} By \ref{lem:B} and \ref{lem:nope}. \end{proof}
+\begin{lemma}\label{lem:B} B holds! \end{lemma}
+\begin{proof} Trivial; see \eqref{thm:A}. \end{proof}
+EOF
+cat > cfg.json <<'EOF'
+{"sections": [{"file": "d/i.tex", "part": 1}, "d/s.tex"], "frozen": ["fz/g.tex"],
+ "output": "out/a.tex", "section_dir": "out/s"}
+EOF
+expect_rc 1 $PY "$SC/assemble.py" cfg.json --check
+has "$T/last.out" "DRIFT	i.tex	thm:A"
+has "$T/last.out" "DRIFT	s.tex	thm:A"
+has "$T/last.out" "DRIFT	s.tex	lem:B"
+[[ ! -e out/a.tex ]] || die "--check wrote the output"
+expect_rc 0 $PY "$SC/assemble.py" cfg.json --drift-log drift.tsv
+has "$T/last.out" "3 drifted statement(s) resynced"
+has out/a.tex 'f(x)\\ge 0'
+has out/a.tex 'begin{proof}\[Proof of Theorem~\\ref{thm:A}\]'
+hasnt out/a.tex "retyped"
+hasnt out/a.tex "B holds!"
+has out/a.tex "x_{\[0,1\]}"
+[[ "$(grep -c 'label{thm:A}' out/a.tex)" == 1 ]] || die "principal statement stated more than once"
+[[ -s drift.tsv && -s out/s/s.tex ]] || die "drift log or section_dir missing"
+sed 's#d/i.tex#out/s/i.tex#; s#"d/s.tex"#"out/s/s.tex"#; s#out/a.tex#out/b.tex#; s#out/s"#out/s2"#' cfg.json > cfg2.json
+expect_rc 0 $PY "$SC/assemble.py" cfg2.json --check
+has "$T/last.out" "0 drifted statement(s) found"
+expect_rc 0 $PY "$SC/assemble.py" cfg2.json --check --hashes h0.tsv
+has h0.tsv "^proof:thm:A	"
+has h0.tsv "^proof:lem:B	"
+has h0.tsv "^lem:B	"
+sed -i 's/Trivial;/Trivial,   (reflowed)  ;/' out/s/s.tex
+expect_rc 1 $PY "$SC/assemble.py" cfg2.json --check --compare-hashes h0.tsv
+has "$T/last.out" "CHANGED	proof:lem:B	NO REASON"
+hasnt "$T/last.out" "CHANGED	lem:B"
+printf 'proof:lem:B\ta gap in the last step was closed\n' > why.tsv
+expect_rc 0 $PY "$SC/assemble.py" cfg2.json --check --compare-hashes h0.tsv --reasons why.tsv
+has "$T/last.out" "reason: a gap in the last step was closed"
+printf '\\begin{lemma}\\label{lem:C} C. \\end{lemma}\n' > fz/h.tex
+sed 's#"fz/g.tex"#"fz/g.tex", "fz/h.tex"#' cfg2.json > cfg3.json
+expect_rc 1 $PY "$SC/assemble.py" cfg3.json --check
+has "$T/last.out" "frozen statement missing from the assembled text (no environment with its label): lem:C"
+printf '\\section{More}\\label{sec:P}\n' > out/s/dup.tex
+sed 's#"out/s/s.tex"#"out/s/s.tex", "out/s/dup.tex"#' cfg2.json > cfg4.json
+expect_rc 1 $PY "$SC/assemble.py" cfg4.json --check
+has "$T/last.out" "label defined twice: sec:P"
+printf '\\begin{lemma}\\label{lem:B} unclosed\n' > d/bad.tex
+echo '{"sections": ["d/bad.tex"], "frozen": ["fz/g.tex"], "output": "out/x.tex"}' > cfg5.json
+expect_rc 2 $PY "$SC/assemble.py" cfg5.json --check
+has "$T/last.out" "is never closed"
+expect_rc 2 $PY "$SC/assemble.py" nonexistent.json
+# A bare \label on a section is not the frozen statement (review finding 4): the lemma is missing, nothing is written.
+printf '\\begin{lemma}\\label{lem:X} X holds. \\end{lemma}\n' > fz/x.tex
+printf '\\section{X}\\label{lem:X}\n' > d/x.tex
+echo '{"sections": ["d/x.tex"], "frozen": ["fz/x.tex"], "output": "out/x.tex"}' > cfgx.json
+expect_rc 1 $PY "$SC/assemble.py" cfgx.json
+has "$T/last.out" "frozen statement missing from the assembled text (no environment with its label): lem:X"
+has "$T/last.out" "NOT written"
+[[ ! -e out/x.tex ]] || die "output written despite a missing frozen statement"
+# --hashes is a write too: on a structural problem it writes nothing and keeps the old file (R3 item 3)
+expect_rc 1 $PY "$SC/assemble.py" cfgx.json --check --hashes hx.tsv
+[[ ! -e hx.tsv ]] || die "--hashes wrote on a structural problem"
+echo old-hashes > hx.tsv
+expect_rc 1 $PY "$SC/assemble.py" cfgx.json --hashes hx.tsv
+has hx.tsv "^old-hashes$"
+echo previous > out/x.tex
+expect_rc 1 $PY "$SC/assemble.py" cfgx.json
+has out/x.tex "^previous$"
+printf '\\section{X}\n\\begin{lemma}\\label{lem:X}\\end{lemma}\n' > d/x.tex          # the empty environment is the placeholder
+expect_rc 0 $PY "$SC/assemble.py" cfgx.json
+has out/x.tex "X holds"
+# Whitespace runs collapse but are not deleted: "ab" is not "a b".
+printf '\\begin{lemma}\\label{lem:W} a b \\end{lemma}\n' > fz/w.tex
+printf '\\begin{lemma}\\label{lem:W} ab \\end{lemma}\n' > d/w.tex
+echo '{"sections": ["d/w.tex"], "frozen": ["fz/w.tex"], "output": "out/w.tex"}' > cfgw.json
+expect_rc 1 $PY "$SC/assemble.py" cfgw.json --check
+has "$T/last.out" "DRIFT	w.tex	lem:W"
+printf '\\begin{lemma}\\label{lem:W} a\n   b  %% c\n\\end{lemma}\n' > d/w.tex
+expect_rc 0 $PY "$SC/assemble.py" cfgw.json --check
+pass "assemble.py: a bare label on a section is not a frozen statement, the output is not written (the old one stays) on a structural problem, an empty labelled environment is placed, 'ab' differs from 'a b'"
+pass "assemble.py: drift found and listed under --check (nothing written), frozen text placed verbatim, a principal statement stated once with a headed proof, nested brackets, missing and duplicate labels, unbalanced environment, hashes of statements and proofs with a reason required for each change"
+
+expect_rc 1 $PY "$SC/check_labels.py" out/a.tex --frozen fz/g.tex
+has "$T/last.out" "UNDEFINED	lem:nope"
+has "$T/last.out" "TYPED	'Lemma 3.2'"
+hasnt "$T/last.out" "Theorem 4"
+has "$T/last.out" "0 frozen label(s) missing"
+expect_rc 1 $PY "$SC/check_labels.py" out/a.tex --frozen fz/g.tex --frozen fz/h.tex
+has "$T/last.out" "MISSING	lem:C"
+expect_rc 1 $PY "$SC/check_labels.py" out/s/i.tex out/s/s.tex out/s/dup.tex --inventory inv.tsv
+has "$T/last.out" "DUPLICATE	sec:P"
+has inv.tsv "s	thm:A	i	"
+hasnt inv.tsv "s	lem:B	s	"
+expect_rc 1 $PY "$SC/check_labels.py" out/a.tex --split-sections --inventory inv2.tsv --quiet
+has inv2.tsv "a#2	thm:A	a#1	"
+printf 'See Lemma 3.2 and Section~4.\n\\begin{lemma}\\label{lem:T}\\end{lemma} \\ref{lem:T}\n' > t.tex
+expect_rc 0 $PY "$SC/check_labels.py" t.tex
+has "$T/last.out" "0 error(s), 2 warning(s)"
+expect_rc 1 $PY "$SC/check_labels.py" t.tex --typed-error
+printf '\\label{a} \\cref{a,b}\n' > u.tex
+expect_rc 1 $PY "$SC/check_labels.py" u.tex
+has "$T/last.out" "UNDEFINED	b"
+hasnt "$T/last.out" "UNDEFINED	a"
+expect_rc 2 $PY "$SC/check_labels.py" no-such-file.tex
+pass "check_labels.py: duplicates, undefined refs (also in a comma list), typed numbers (warning; error with --typed-error; 'of [..]' skipped), missing frozen labels, inventory of citations between sections (files or --split-sections)"
+
+echo content > a.tex; echo pdf > a.pdf; mkdir -p srcd/sub; echo x > srcd/sub/f.tex
+expect_rc 2 bash "$SC/snapshot.sh" nm srcd a.tex a.pdf
+has "$T/last.out" "no destination"
+export ENSLOP_SNAPSHOT_DIR="$A/snaps"
+expect_rc 0 bash "$SC/snapshot.sh" -D 2026-01-02 pre-s07 srcd a.tex a.pdf
+has "$T/last.out" "2026-01-02-pre-s07"
+[[ -f snaps/2026-01-02-pre-s07/src/sub/f.tex && -f snaps/2026-01-02-pre-s07/a.tex && -f snaps/2026-01-02-pre-s07/a.pdf ]] \
+  || die "snapshot contents"
+( cd snaps/2026-01-02-pre-s07 && sha256sum -c MANIFEST.sha256 > /dev/null ) || die "snapshot manifest does not verify"
+expect_rc 1 bash "$SC/snapshot.sh" -D 2026-01-02 pre-s07 srcd a.tex a.pdf
+has "$T/last.out" "refusing to overwrite"
+expect_rc 2 bash "$SC/snapshot.sh" -D 2026-01-02 "bad name" srcd a.tex a.pdf
+unset ENSLOP_SNAPSHOT_DIR
+pass "snapshot.sh: copy, SHA-256 manifest that verifies, an existing snapshot is never overwritten, destination required"
+
+R="$T/pf"; mkdir -p "$R/out" "$R/logs"; cd "$R"
+$PY -c 'print("word " * 80)' > "$R/good.md"
+printf 'short {{placeholder}} prompt\n' > "$R/bad.md"
+$PY -c 'print("word " * 80, "{{unit}}")' > "$R/ph.md"
+expect_rc 0 $PY "$SC/preflight.py" --job "$R/good.md" "$R/out/r1.md" "$R/logs/r1.log"
+expect_rc 1 $PY "$SC/preflight.py" --job "$R/good.md" "$R/out/r1.md" "$R/logs/r1.log" --job "$R/ph.md" "$R/out/r2.md" "$R/logs/r2.log"
+has "$T/last.out" "unresolved placeholder {{unit}}"
+expect_rc 1 $PY "$SC/preflight.py" --job "$R/bad.md" "$R/out/r3.md" "$R/logs/r3.log"
+has "$T/last.out" "word(s), at least 50 required"
+expect_rc 1 $PY "$SC/preflight.py" --job good.md "$R/out/r4.md" "$R/logs/r4.log"
+has "$T/last.out" "prompt path is not absolute"
+expect_rc 1 $PY "$SC/preflight.py" --job "$R/missing.md" "$R/nodir/r5.md" "$R/logs/r5.log"
+has "$T/last.out" "prompt file does not exist"
+has "$T/last.out" "output directory does not exist"
+echo old > "$R/out/r6.md"
+expect_rc 1 $PY "$SC/preflight.py" --job "$R/good.md" "$R/out/r6.md" "$R/logs/r6.log"
+has "$T/last.out" "output already exists"
+expect_rc 0 $PY "$SC/preflight.py" --overwrite --job "$R/good.md" "$R/out/r6.md" "$R/logs/r6.log"
+printf '{"prompt": "%s", "output": "%s", "log": "%s"}\n' "$R/good.md" "$R/out/r7.md" "$R/logs/r7.log" \
+  | expect_rc 0 $PY "$SC/preflight.py" --jobs -
+has "$T/last.out" "1 job(s) checked before launch; 0 failure(s)"
+: > "$R/logs/e.log"
+expect_rc 1 $PY "$SC/preflight.py" --check-logs --wait 1 --job "$R/good.md" "$R/out/e.md" "$R/logs/e.log"
+has "$T/last.out" "log is empty"
+expect_rc 1 $PY "$SC/preflight.py" --check-logs --wait 1 --job "$R/good.md" "$R/out/e.md" "$R/logs/never.log"
+has "$T/last.out" "does not exist"
+( sleep 1; echo started > "$R/logs/late.log" ) &
+expect_rc 0 $PY "$SC/preflight.py" --check-logs --wait 8 --job "$R/good.md" "$R/out/l.md" "$R/logs/late.log"
+wait
+pass "preflight.py: prompt absolute, present, long enough, no placeholder; output directory present and output absent (--overwrite); JSON lines; logs non-empty within the wait (a late log passes, an empty or missing one fails)"
+
+# Report acceptance (L22): interim text before the report is cut; the last block must hold the required lines.
+cd "$T/a"
+cat > agents2.json <<EOF
+{"base": {"argv": ["python3", "-I", "$FAKE", "--mode", "report"], "family": "r", "stdout": "report", "min_chars": 2000,
+          "timeout_s": 60},
+ "cut": {"extends": "base", "report_start": "^Sources consulted"},
+ "nocut": {"extends": "base", "report_start": "^Never printed"},
+ "cov": {"extends": "base", "require_last_block": ["(?im)^\\\\W*coverage\\\\b", "(?im)^\\\\W*verdict\\\\b"]},
+ "ver": {"extends": "base", "report_start": "^Sources consulted", "require_last_block": ["(?im)^\\\\W*verdict\\\\b"]}}
+EOF
+expect_rc 0 $PY "$SC/agent_cli.py" --agents agents2.json --profile cut --prompt p.md --var what=X --out out/cut.md
+has out/cut.md "^Sources consulted"
+hasnt out/cut.md "Report of the stand-in"
+expect_rc 1 $PY "$SC/agent_cli.py" --agents agents2.json --profile nocut --prompt p.md --var what=X --out out/nocut.md
+[[ -f out/nocut.md.rejected && ! -f out/nocut.md ]] || die "report without its start accepted"
+expect_rc 1 $PY "$SC/agent_cli.py" --agents agents2.json --profile cov --prompt p.md --var what=X --out out/cov.md
+has "$T/last.out" "last block of the report has no line matching"
+expect_rc 0 $PY "$SC/agent_cli.py" --agents agents2.json --profile ver --prompt p.md --var what=X --out out/ver.md
+pass "agent_cli report acceptance: text before report_start is cut or the report rejected; require_last_block needs a coverage line and a verdict line in the last block"
+# The permission probe applies none of the report-format rules of the profile (review finding 11).
+FAKE_READONLY=1 expect_rc 0 $PY "$SC/agent_cli.py" --agents agents2.json --profile ver --preflight --read src.txt --run "echo hello" --cwd w
+has "$T/last.out" "preflight: profile ver: PASS"
+FAKE_READONLY=1 expect_rc 0 $PY "$SC/agent_cli.py" --agents agents2.json --profile nocut --preflight --read src.txt --cwd w
+has "$T/last.out" "preflight: profile nocut: PASS"
+pass "agent_cli --preflight: a profile with report_start and require_last_block passes (permissions only)"
+
+# Revision rounds: each prompt is composed from the base template, the route addendum and the unit's numbered items.
+REV="$SK/assets/rollout.revision.example.json"
+mkdir -p "$P/rev/items"
+for k in setting principal F C intro; do for r in rv1 rv2 rv3; do
+  printf '1. [source: math M1] change the sentence of %s round %s\n' "$k" "$r" > "$P/rev/items/$k.$r.md"; done; done
+cp "$SK/assets/prompts/revision-addendum.template.md" "$P/rev/addendum.md"
+cd "$P"
+expect_rc 2 RO "$REV" --workdir wd-rev --dry-run
+has "$T/last.out" "is not set"
+expect_rc 0 RO "$REV" --workdir wd-rev --dry-run --var "addendum=$P/rev/addendum.md" --var "items_dir=$P/rev/items"
+has "$T/last.out" "5 unit(s), 6 stage(s)"
+if grep -rl '{{' wd-rev/.dry-run > /dev/null; then die "unrendered placeholder in a revision prompt"; fi
+has wd-rev/.dry-run/F/rv2/prompt.md "change the sentence of F round rv2"
+has wd-rev/.dry-run/F/rv2/prompt.md "Growth caps"
+has wd-rev/.dry-run/F/rv2/prompt.md "Apply the numbered items"
+hasnt wd-rev/.dry-run/F/rv2/prompt.md "round rv1"
+expect_rc 0 RO "$REV" --workdir wd-rev --only F --stages rv1,a1 --var "addendum=$P/rev/addendum.md" --var "items_dir=$P/rev/items"
+[[ -s wd-rev/F/rv1/response-rv1.tsv && -s wd-rev/F/a1/math.md ]] || die "revision round did not deliver"
+pass "revision config: prompt = base template + addendum + the unit's numbered items per round, three rounds of writer and audit, a round runs end to end"
 
 echo "smoke_writing-workflow: $n checks passed"

@@ -8,6 +8,8 @@ destination exists): {{check_output}}
 
 For every row, open the destination and check that it carries the clause with the same
 hypotheses, quantifier order, existence or universality, uniformities and constant dependence.
+A clause with support `audited` is checked against the source lines and the audits, not the Lean;
+with support `both`, each part against its own authority.
 Then look for:
 
 - frozen clauses split across destinations that together say less than the clause;

@@ -122,6 +122,36 @@ assert (d / "by-pair" / "A--B.tsv").is_file() and len(list((d / "by-pair").glob(
 EOF
 pass "cross_refs: 8 routed citations, a display cited from inside a proof, the range spanning 3 labels, cycles, printed numbers"
 
+# Review finding 12: an active input that cannot be found fails the run (a commented one is not active); a cycle list cut
+# short by the cap is flagged and fails; the citation ids give the sweep one verdict per citation, not per label.
+printf '\\documentclass{article}\n\\begin{document}\n\\input{nowhere}\n%% \\input{commented-out}\n\\end{document}\n' > miss.tex
+expect_rc 1 $PY "$XS/cross_refs.py" miss.tex --out xm
+has xm/unresolved.tsv "MISSING-INPUT	nowhere"
+has "$T/last.out" "MISSING active input: miss.tex:3: nowhere"
+if grep -q "commented-out" xm/unresolved.tsv; then die "a commented-out input was reported"; fi
+expect_rc 1 $PY "$XS/cross_refs.py" ms/main.tex --aux ms/main.aux --unit-map units.tsv --out xref-cap --max-cycles 1
+has xref-cap/unresolved.tsv "CYCLES-TRUNCATED	the cap on cycles was reached"
+has "$T/last.out" "CYCLES TRUNCATED"
+# a cycle list cut by the length bound is incomplete too (R3 item 6): a 3-cycle exists, the bound is 2
+expect_rc 1 $PY "$XS/cross_refs.py" ms/main.tex --aux ms/main.aux --unit-map units.tsv --out xref-len --max-cycle-len 2
+has xref-len/unresolved.tsv "CYCLES-TRUNCATED	paths were cut at length 2"
+expect_rc 0 $PY "$XS/cross_refs.py" ms/main.tex --aux ms/main.aux --unit-map units.tsv --out xref-ok
+CCV="$HERE/../skills/writing-workflow/scripts/check_coverage.py"
+if [[ -f "$CCV" ]]; then
+  mapfile -t IDS < <(tail -n +2 xref/by-pair/A--B.tsv | cut -f1)
+  [[ "${#IDS[@]}" == 3 ]] || die "expected 3 citations of B by A"
+  # the first id has a verdict on its row, the second is only mentioned, the third is absent
+  printf '| %s | secA:5 | lem:B1 | MATCH |\nSee %s above, no verdict on this line.\n' "${IDS[0]}" "${IDS[1]}" > verdicts.md
+  expect_rc 1 $PY "$CCV" --register xref/by-pair/A--B.tsv --column id --row-pattern '\b(MATCH|MISMATCH)\b' verdicts.md
+  has "$T/last.out" "NOT MENTIONED	${IDS[1]}"
+  has "$T/last.out" "NOT MENTIONED	${IDS[2]}"
+  if grep -q "NOT MENTIONED	${IDS[0]}" "$T/last.out"; then die "a citation id with a verdict on its row was reported missing"; fi
+  expect_rc 0 $PY "$CCV" --register xref/by-pair/A--B.tsv --column id verdicts.md --report-only
+  expect_rc 1 $PY "$CCV" --register xref/by-pair/A--B.tsv --column id verdicts.md
+  has "$T/last.out" "NOT MENTIONED	${IDS[2]}"
+fi
+pass "cross_refs: a missing active input and a truncated cycle list fail (exit 1) and are listed; check_coverage --row-pattern: one verdict per citation id"
+
 cat > "$T/one.tex" <<'EOF'
 \documentclass{article}
 \newtheorem{theorem}{Theorem}
@@ -214,7 +244,7 @@ for c in "$SK/assets/rollout.routed-check.example.json" "$SK/assets/rollout.rout
 done
 if grep -rl '{{' dry/.dry-run > /dev/null; then die "unrendered placeholder in a dry-run prompt"; fi
 has dry/.dry-run/E/w5/prompt.md "approved natural spine $T/work/spine/SPINE-NATURAL.md"
-has dry/.dry-run/E/w5/prompt.md "^D — Activities and the inductive step"
+has dry/.dry-run/E/w5/prompt.md "^D — one stage of the construction"
 pass "dry runs of the routed-check, re-check and repair configs: every prompt rendered, natural spine and unit keys named"
 
 FAKE_VERDICT='*/check/*=MISMATCHES 3' expect_rc 0 $PY "$RO" check.json --workdir wd --only G1,G2 "${V[@]}"
@@ -243,5 +273,12 @@ FAKE_VERDICT='*/recheck1/*=ALL RESOLVED' expect_rc 0 $PY "$RO" recheck.json --wo
 has wd/G1/recheck1/prompt-routed.md "wd/G1/check/routed.md"
 [[ "$(cat wd/G1/STATUS)" == RESOLVED && "$(cat wd/G2/STATUS)" == RESOLVED ]] || die "convergence status"
 pass "repair round w5 with the delivered request, then the targeted re-check: both groups RESOLVED"
+
+# the rules this skill states are findable where other skills link to them
+grep -qx '## Handoff contracts' "$SK/references/repair-rounds.md" || die "repair-rounds.md lacks '## Handoff contracts'"
+grep -qx '## Notation and sketches' "$SK/references/routed-inputs-check.md" || die "routed-inputs-check.md lacks '## Notation and sketches'"
+grep -q 'one full sweep' "$SK/SKILL.md" && grep -q 'repair sites' "$SK/SKILL.md" || die "SKILL.md lacks the full-sweep and repair-site rules"
+for f in "$SK"/assets/rollout.*.json; do $PY -c 'import json,sys; json.load(open(sys.argv[1]))' "$f" || die "invalid JSON: $f"; done
+pass "contracts, notation and sketch sections, full-sweep rule, example configs parse"
 
 echo "smoke_cross-section-consistency: $n checks passed"

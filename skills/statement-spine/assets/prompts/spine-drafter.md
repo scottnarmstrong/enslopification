@@ -24,7 +24,9 @@ For each principal statement give an envelope:
    its order, the conclusion, uniformities, constants and what they depend on. Say whether it
    holds for every admissible choice or for one choice that the construction makes, as the Lean
    decides. Never state more than the Lean proves; where the natural form would be stronger,
-   state the Lean's form and say so in one line.
+   state the Lean's form and say so in one line. A statement with support `audited` (proved on paper
+   only) is fixed against the source lines and their audits, not the Lean, and names no declaration;
+   with support `both`, treat each part by its own support.
 3. Correspondence: the Lean declarations that establish it (full names, file:line at
    {{commit}}), each with used = 1 in {{db}}, and whether the statement is DIRECT, a WEAKENING
    or a COMPOSITION of them.

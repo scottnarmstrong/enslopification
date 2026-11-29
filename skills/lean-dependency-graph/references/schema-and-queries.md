@@ -28,6 +28,8 @@ CREATE TABLE edges(
 CREATE TABLE aux(name TEXT PRIMARY KEY, short TEXT, owner TEXT, status TEXT);  -- live, dead, expanded, meta
 CREATE TABLE roots(name TEXT PRIMARY KEY);
 CREATE TABLE ext_edges(src TEXT, dst TEXT, part TEXT);    -- only with --keep-external
+CREATE TABLE decl_status(name TEXT PRIMARY KEY, status TEXT, unproved INTEGER);  -- only after closure.py --paper-roots-file:
+                                                               -- chain, paper-only, dead
 ```
 
 Other databases (a graph from source text, or a merged one) may repeat a name in several rows. Count with
@@ -59,7 +61,7 @@ In the `sqlite3` shell, replace `:x` by a quoted name, or use `.param set :x 'Fu
 
 ```sql
 -- find a declaration by a fragment of its name, among used ones only, with its location
-SELECT name, kind, path || ':' || line FROM nodes WHERE used = 1 AND name LIKE '%Casimir%' ORDER BY name;
+SELECT name, kind, path || ':' || line FROM nodes WHERE used = 1 AND name LIKE '%contraction%' ORDER BY name;
 -- is Y in the closure? (check before citing Y as evidence)
 SELECT name, used, kind, path, line, line_end FROM nodes WHERE name = :y;
 ```
@@ -74,6 +76,30 @@ WITH RECURSIVE p(name, chain, depth) AS (
   SELECT e.dst, p.chain || ' -> ' || e.dst, p.depth + 1 FROM p JOIN edges e ON e.src = p.name
    WHERE p.depth < 6 AND instr(p.chain, e.dst) = 0)
 SELECT chain FROM p WHERE name = :y ORDER BY depth LIMIT 1;
+```
+
+## Structure fields
+
+A field has `used = 0` when no proof on the main route reads that field, although its structure, and so the proof
+of the field, is in the closure. Citing the field as evidence is then citing something the route does not use.
+Cite the **producer**: the used declaration that builds the structure value and so proves the field.
+
+```sql
+-- fields of used structures that no used declaration reads
+SELECT f.name, f.parent FROM nodes f JOIN nodes s ON s.name = f.parent
+ WHERE f.kind = 'field' AND f.used = 0 AND s.used = 1;
+-- the used declarations that construct or mention structure :s (candidate producers; read their proofs)
+SELECT e.src, n.path || ':' || n.line FROM edges e JOIN nodes n ON n.name = e.src
+ WHERE n.used = 1 AND (e.dst = :s OR e.dst = :s || '.mk') ORDER BY e.src;
+```
+
+## Status of paper statements
+
+After `closure.py --paper-roots-file` (a second closure from the paper-facing modules):
+
+```sql
+SELECT status, COUNT(*) FROM decl_status GROUP BY status;                       -- chain, paper-only, dead
+SELECT name, status FROM decl_status WHERE name IN (:a, :b) ORDER BY status;    -- declarations matched to a statement
 ```
 
 ## Sizes and rankings

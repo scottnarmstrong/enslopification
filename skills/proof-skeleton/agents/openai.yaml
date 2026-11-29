@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proof skeleton"
+  short_description: "Find the skeleton of a long proof and force a modular architecture on it"
+  default_prompt: "Use $proof-skeleton to map this manuscript, find its skeleton and propose a modular architecture"

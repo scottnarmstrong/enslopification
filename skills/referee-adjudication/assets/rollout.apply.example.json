@@ -8,8 +8,8 @@
     "v2 writes STATUS again. A unit still NOT YET goes to the editor, or to another round under new stage names",
     "(f3, c3, v3): a stage with a .done marker never runs again. 'spine' is the natural spine, the authority for",
     "statements. Copy this file to <working repository>/rollout/, replace every SET-ME value, run with --dry-run",
-    "first. 'files' is a path or glob relative to the manuscript; the three units are examples from the Yang-Mills",
-    "campaign."
+    "first. 'files' is a path or glob relative to the manuscript; the three units are examples. 'route_note' is empty",
+    "on routes L and LS; on route S it states the authority (see rollout.adjudication.example.json for the variables)."
   ],
   "workdir": ".",
   "agents": ["../agents.json", "../../writing-workflow/assets/agents.example.json"],
@@ -33,6 +33,7 @@
     "lean_commit": "SET-ME: the pinned commit, e.g. 3456e5e",
     "graph_db": "SET-ME: the dependency database built by lean-dependency-graph",
     "graph_hint": "query the dependency database with sqlite3 -readonly {{graph_db}} (table nodes: name, kind, module, path, line, used); only rows with used = 1 count",
+    "route_note": "",
     "read_dirs": ["{{lean}}", "{{work}}", "{{manuscript}}"],
     "main_theorems": "SET-ME: the labels of the main theorems, e.g. thm:main and thm:formal"
   },
@@ -41,11 +42,11 @@
               "vars": {"files": "part1/*.tex", "report": "{{referees}}/part1/referee/report.md",
                        "adjudication": "{{adjudications}}/part1/adjudicate/adjudication.md"}},
     "s11":   {"title": "Section 11",
-              "vars": {"files": "part2/B-section.tex", "report": "{{referees}}/uv/referee/report.md",
-                       "adjudication": "{{adjudications}}/uv/adjudicate/adjudication.md"}},
+              "vars": {"files": "part2/B-section.tex", "report": "{{referees}}/mid/referee/report.md",
+                       "adjudication": "{{adjudications}}/mid/adjudicate/adjudication.md"}},
     "s14":   {"title": "Section 14",
-              "vars": {"files": "part2/E-*.tex", "report": "{{referees}}/uv/referee/report.md",
-                       "adjudication": "{{adjudications}}/uv/adjudicate/adjudication.md"}}
+              "vars": {"files": "part2/E-*.tex", "report": "{{referees}}/mid/referee/report.md",
+                       "adjudication": "{{adjudications}}/mid/adjudicate/adjudication.md"}}
   },
   "stages": [
     {"name": "f1", "kind": "write", "profile": "writer",

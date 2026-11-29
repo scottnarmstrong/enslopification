@@ -3,7 +3,7 @@
 Adopted <date>. Every writer and every reviewer reads this file before any other. Rules marked
 [measured] are enforced by scripts after every integration; the others by a dedicated reviewer.
 General prose and typesetting follow the `latex-math-writing` skill (writing rules, house style);
-this file adds what the formal source makes necessary and overrides nothing in it.
+this file adds what the source makes necessary and overrides nothing in it.
 
 ## 0. The author's calibration (binding; newest first)
 
@@ -12,17 +12,23 @@ with the example it came from, and say what enforces it. Paraphrase; do not past
 
 - <date>, on <section, page>: <the comment, paraphrased> → rule: <...> → enforced by <check | reviewer>.
 
-## 1. Model
+## 1. Model, structure and notation
 
-- Exemplar: <paper(s)>; patterns to copy and features not to copy in `EXEMPLAR.md`. Copy
-  patterns, never statements.
-- Order of the opening part: <objects by formula → the step → the iteration → the limit → the
-  deduction of the main theorem → the constructions>.
+- Exemplar: <paper(s)>, chosen before any writing; patterns to copy and features not to copy in
+  `EXEMPLAR.md`. Copy patterns, never statements.
+- **Notation authority:** <the exemplar, or an earlier paper of the authors>. `NOTATION.md` freezes
+  the table of symbols and the reserved letters (named constants, scales, indices); it is in every
+  writer's brief; a new symbol is checked against it before use; one owner per shared object.
+- **Two parts.** Part I states and explains; it never lists. It gives the setting, the main
+  theorems in full, a heuristic account of why the proof works (organized by the toy picture of the
+  skeleton), every principal statement with the idea of its proof, and the deduction of the main
+  theorems from the principal statements. Part II proves, at referee level and not pedantically,
+  module by module. The main theorem appears by page <N> (tracked as a number after every round).
 - Detail: `DETAIL-STANDARD.md` (named reader; one line or a citation / written out / never).
 
 ## 2. Statements
 
-- One idea per statement, in its natural form, not the shape of its proof or of the Lean.
+- One idea per statement, in its natural form, not the shape of its proof or of its source.
 - [measured] Words: target 100, cap 150 (theorem, proposition, lemma, corollary). Over the cap =
   not done: split it, or set the objects up before it.
 - [measured] At most 4 cross-references or tags per statement; a range counts once.
@@ -43,32 +49,43 @@ with the example it came from, and say what enforces it. Paraphrase; do not past
 - [measured] Words: target 120, cap 200; at most 6 references.
 - Only what the reader needs at that point; machinery is defined where it is used.
 - Concrete, by formula, with one sentence of purpose and one to three interpreting sentences.
-  Never a translation of a Lean structure, never a list of types.
-- Trace every chain: a sum has its index set and summands, a recursion its initialization and
-  update. Each item of a property list has its own label.
-- A symbol is introduced only if a displayed definition, statement or identity uses it.
+  Never a translation of a code structure, never a list of types. A symbol is introduced only if a
+  displayed definition, statement or identity uses it.
+- **Definition chains are closed.** Trace every principal object through its definitions: a sum has
+  its index set and summands; an equation its data and normalization; a remainder used recursively
+  an initialization and an update. "Produced by the construction" closes no chain: references may
+  defer existence and estimates, never meaning.
 
-## 4. Proofs
+## 4. Proofs and sketches
 
-- A long proof opens with "Idea of the proof. Step 1 … Step k", one display per step.
+- A long proof opens with what must be shown, what blocks the obvious argument, and which estimate
+  removes the block; then "Idea of the proof. Step 1 … Step k", one display per step.
 - Dependency sentences: "By Lemma~\ref{...}, which bounds <what>, <consequence>." Never "Use
   Definitions … and Lemmas …", never a sentence that is a list of references.
 - One interpreting sentence after a dense estimate: what is small, and which loss it pays for.
+- **Sketches in Part I:** one sentence of role, three to six sentences naming the mechanism, one
+  pointer to the proof; no constants; no undefined noun. A sketch must be true, not complete.
 - About one numbered lemma per page. A proof longer than three pages is split at a genuine
   intermediate statement, or its allowance is renegotiated before drafting.
 - Standard results are cited exactly: name, hypotheses, numbering, checked against the source.
 - Repeated cases: one representative, the reason the others are identical; never for a main
   estimate.
+- The global devices of `global-devices-checklist.md` are planned in the allowance, delivered by
+  the writers and checked by the exposition reviewers.
 
-## 5. Vocabulary [measured]
+## 5. Vocabulary: the trace gate [measured]
 
-- No Lean names, Lean syntax, file paths or process words in the TeX, comments included. One
-  bounded exception: the source-disclosure paragraph(s), between `% BEGIN-DISCLOSURE` and
-  `% END-DISCLOSURE` <or the project's markers>.
+- Routes L and LS: no Lean names, no "formalized", no declarations, no file paths, no process words
+  in the TeX, comments included. Route S: none of the source manuscript's nicknames or process
+  words (the project's pattern file).
+- Two structural exceptions, between `% BEGIN-DISCLOSURE` and `% END-DISCLOSURE` <or the project's
+  markers>, one region per file: the introduction's subsection on sources (exactly two paragraphs of
+  prose, no environments, no list) and the last sentences of `abstract.tex`. Never a list of allowed words.
 - No word from the banned-word list of `latex-math-writing`, nor from the habitual-phrasing list.
-- Terminology from the literature, from `TERMINOLOGY.tsv`; every term a human reader uses is kept.
-- In prose, cite a result by number and name ("Theorem~\ref{...} (fixed-volume limit)"); tags
-  stay in statement titles.
+- Source terms that hit the banned list, or that the literature reserves for another object, are in
+  `NOTATION.md` with their replacements; terms human readers use are on the protected list.
+- Terminology from the literature, from `TERMINOLOGY.tsv`. In prose, cite a result by number and
+  name ("Theorem~\ref{...} (fixed-volume limit)"); tags stay in statement titles.
 
 ## 6. Numbering [reviewer and compile check]
 
@@ -87,11 +104,11 @@ with the example it came from, and say what enforces it. Paraphrase; do not past
   Over a cap = not done; over a guide = the measured length and the reason, reported.
 - An addition is offset by cuts in the same section; an addition over one page needs a reason.
 
-## 9. Checks after every integration
+## 9. Checks after every integration, and in every writer's loop
 
 ```
 check_section.sh -m main.tex -V "<vocabulary options>" -S "<shape options>" <section.tex>
-check_vocabulary.py --root main.tex <options>
+check_vocabulary.py --root main.tex <options>     # the trace gate
 check_shape.py --root main.tex <options>
 latexmk -pdf main.tex && page_report.py --toc main.toc --allowances allowances.tsv
 ```

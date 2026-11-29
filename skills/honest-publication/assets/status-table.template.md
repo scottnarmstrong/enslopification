@@ -23,9 +23,10 @@ used anywhere in the repository has a row in the meanings table, and nowhere els
 | *reviewed* | the full review cycle ran: owner of each principal statement, mathematical review against the Lean, fresh reader, prose truth, re-check, delivery review | that a human has read it; a referee's report |
 | *checked* | the author read it and the changes it led to were made | an independent human referee's report |
 
-Only the author moves a section to *checked*, and the word means nothing else anywhere in the repository (the
-Yang–Mills map also used it for outlines, with another meaning; here outlines are *compared*). The
-under-construction markers stay until every section is *checked* and the author removes them.
+Only the author moves a section to *checked*, and the word means nothing else anywhere in the repository (campaign A's
+map also used it for outlines, with another meaning; here outlines are *compared*). The under-construction markers
+stay until every section is *checked* and the author removes them. On route S the review column says "audited against
+the frozen statements and the source", never "against the Lean".
 
 ## Other status vocabularies (if the repository has outlines or a glossary)
 

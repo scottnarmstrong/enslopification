@@ -18,7 +18,7 @@ Counting rules (state them wherever the tables are published):
                  and y in b; each pair counted once, whatever the number of occurrences or the part (statement
                  or proof). used_by is the reverse. Order: decreasing pair count, then unit identifier.
 With --canonical-col, only rows whose canonical name is the name itself count for lines, declarations and as
-sources of references (folded names stay in the assignment but add nothing), as in the Yang-Mills tables.
+sources of references (folded names stay in the assignment but add nothing), as in campaign A's tables.
 These are code references between allocations, not mathematical prerequisites or a reading order; grouping
 declarations into units can create apparent cycles that the declaration graph does not have.
 
@@ -55,7 +55,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='example:\n  unit_tables.py --db graph.sqlite --assign declaration-units.tsv --units catalogue.tsv \\\n'
                '      --key-statements key-statements.tsv --threshold 25 --out-dir data\n'
-               'The Yang-Mills map: 32 units, 77,099 assigned names, 74,093 used declarations, threshold 25.')
+               'Campaign A\'s map: 32 units, 77,099 assigned names, 74,093 used declarations, threshold 25.')
     ap.add_argument('--db', required=True, help='SQLite graph (lean-dependency-graph schema); opened read-only')
     ap.add_argument('--assign', required=True, help='TSV assigning each declaration to one unit')
     ap.add_argument('--name-col', default='declaration', help='name column of --assign (default declaration)')

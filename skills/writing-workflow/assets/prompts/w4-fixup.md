@@ -12,4 +12,4 @@ The delivery review {{reports_dir}}/delivery.md says NOT YET.
 
 Write `response-{{stage}}.tsv` (header `finding	decision	edit	check`, one row per item). Keep every label, the shape
 limits and the allowance of {{pages}} pages. Run the shape and vocabulary checks on every .tex file; update
-standalone.pdf, correspondence.tsv and NOTES.md.
+standalone.pdf, correspondence.tsv (routes L and LS only) and NOTES.md.

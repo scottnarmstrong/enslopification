@@ -16,7 +16,9 @@ uses of the opening part's definitions. The third kind is usually the most numer
 
 Compile the manuscript, then run `cross_refs.py MAIN.tex --aux MAIN.aux --unit-map units.tsv --out xref/`. The unit
 map gives one unit per section (a section spread over several files is one unit) and one for the opening part, or
-one per opening section. Fix undefined and duplicate labels first (exit status 1). Then read:
+one per opening section. Fix undefined and duplicate labels, an `\input` it could not find and a truncated cycle
+list (raise `--max-cycles`) first: each is exit status 1, and an inventory that missed a file is not complete. Then
+read:
 
 - `pairs.tsv`: which section cites which, how often inside proofs, with how many ranges, and how many citations of
   displays that live inside a proof;
@@ -26,7 +28,7 @@ one per opening section. Fix undefined and duplicate labels first (exit status 1
 
 The inventory sees only `\ref`-family citations. Typed numbers ("Lemma 3.2"), and phrases such as "the bound above"
 across sections, are invisible to it; numbering only by cross-reference
-([L17](../../lean-to-manuscript/references/lessons-learned.md#l17)) is what makes the inventory complete, so search
+([L17](../../enslopify/references/lessons-learned.md#l17)) is what makes the inventory complete, so search
 the TeX for typed numbers first, for instance
 `grep -nE '(Lemma|Theorem|Proposition|Corollary|Definition|Section)s?~?[0-9]+\.[0-9]+' part*/*.tex`.
 
@@ -41,16 +43,19 @@ after a round of repairs has four kinds of group: the items still open from earl
 citations of the proof part, the proof sections' citations of each other, and the proof part's citations of the
 opening part together with the candidate cycles.
 
-Each checker states which sources it consulted and **whether it could query the dependency database**. A checker
+Each checker states which sources it consulted and **whether it could query the dependency database** (routes L and
+LS; in route S, whether it could read the frozen statements and the source lines). A checker
 whose shell commands are refused still answers: its verdicts then rest on the manuscript text and the writers' notes,
-and only a sentence in its report says so ([L22](../../lean-to-manuscript/references/lessons-learned.md#l22)). Run
+and only a sentence in its report says so ([L22](../../enslopify/references/lessons-learned.md#l22)). Run
 the permission preflight before the round.
 After the round, `check_coverage.py` of [`writing-workflow`](../../writing-workflow/SKILL.md) lists what a group's
-report never names: the cited labels of its rows (`--register xref/by-pair/<pair>.tsv --column cited_label`, once
-per by-pair file of the group) and its own candidate cycles (`--labels` with the ids of the group's `cycles`
-variable). To find the cycles that no report names, give it every report at once
-(`--register xref/cycles.tsv --column cycle <workdir>/*/check/routed.md`); on one group's report that form flags the
-other groups' cycles too. A label named is not thereby checked.
+report leaves without a verdict: the **citation ids** of its rows, one verdict each (`--register
+xref/by-pair/<pair>.tsv --column id --row-pattern '\b(MATCH|MISMATCH)\b'`, once per by-pair file of the group), and
+its own candidate cycles (`--labels` with the ids of the group's `cycles` variable). Count ids, not labels: a label
+cited ten times by one section is ten ids, and a report that names the label once covers none of them. To find the
+cycles that no report names, give it every report at once (`--register xref/cycles.tsv --column cycle
+<workdir>/*/check/routed.md`); on one group's report that form flags the other groups' cycles too. An id with a
+verdict is a claim, not a check.
 
 The editor reads the largest findings and every cycle verdict against the text before merging: a reported mismatch
 can disappear under the correct reading of the citation, and is then recorded as disputed, with that reading, not as
@@ -79,7 +84,7 @@ Kinds of mismatch such checks find, in sections that have each passed their own 
 
 Routing can break on both sides at once: the cited section's notes say it does not supply an estimate, and the
 citing section's notes say it cites the estimate from that section
-([L21](../../lean-to-manuscript/references/lessons-learned.md#l21)); read the notes of both. The missing content is
+([L21](../../enslopify/references/lessons-learned.md#l21)); read the notes of both. The missing content is
 usually already in the cited proof or in the Lean, so most repairs restate a statement or redirect a citation; new
 mathematics is the exception, not the rule.
 
@@ -113,6 +118,20 @@ that exports it, with a verdict. When the opening part's citations are split bet
 sections, make the ranges disjoint, or state the overlap and report counts per checker, not as a partition. Edits to
 the opening part that proof-section writers proposed against an older version are re-applied against the current
 text, each recorded as applied, already met, or obsolete.
+
+## Notation and sketches
+
+Two checks at integration that a citation inventory does not make.
+
+- **Notation** ([L48](../../enslopify/references/lessons-learned.md#l48)). Check every new symbol of an integrated
+  section against the frozen symbol table, and search for objects or statements defined twice (under two labels or two
+  names). `check_labels.py` of [`writing-workflow`](../../writing-workflow/SKILL.md) reports duplicate labels, not
+  duplicate meanings. Before any rename, check that the new symbol is free in all files, in the macros and in the
+  other sections' proposals. Build no new script for this unless it is small and reliable; a rename script
+  that reports counts before and after is.
+- **Sketches** ([L61](../../enslopify/references/lessons-learned.md#l61)). A reviewer of Part I against Part II
+  reports only a sketch that says something false or names a mechanism the proof does not use. Missing constants and
+  completeness are not findings: a correctness review of sketches destroyed their readability.
 
 ## What the check does not establish
 

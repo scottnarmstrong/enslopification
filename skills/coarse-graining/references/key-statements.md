@@ -1,7 +1,7 @@
 # Key statements
 
 Which statements of the closure a reader must know, chosen by graph ranking and by two independent readers. Lesson:
-[L8](../../lean-to-manuscript/references/lessons-learned.md#l8).
+[L8](../../enslopify/references/lessons-learned.md#l8).
 
 ## Candidates
 
@@ -10,7 +10,7 @@ Which statements of the closure a reader must know, chosen by graph ranking and 
 1. **Select** the roots and every result of the closure with mass at least M (default 100 lines; the mass of a
    result counts its lines and those of everything reached from the roots only through it): the results that
    `own_and_scale.py` retains at that scale. A smaller helper is not a candidate; its lines count in the mass of a
-   result above it. Keep enough candidates for the readers to discard most: the Yang–Mills readers saw 2,424
+   result above it. Keep enough candidates for the readers to discard most: campaign A's readers saw 2,424
    candidate statements in 106 coherent groups.
 2. **Batch** them by unit, in source order, at most 25 per batch (`--batch-size`), so that a reader sees a statement
    next to its variants and restatements, which usually sit beside it in the source. Each candidate comes with its
@@ -37,7 +37,7 @@ with the header `item`, `label`, `summary`, one row per candidate; the stage req
 prints another format is retried once. The rollout driver checks a reviewer's model family only against a
 preceding writer, so it does not check that the two readers differ: choose them yourself. Different families
 reduce shared blind spots; the same model and prompt twice measure the consistency of one procedure. Say which you
-did. The Yang–Mills readers were two runs of one model.
+did. Campaign A's readers were two runs of one model.
 
 ## Agreement: Cohen's κ
 
@@ -50,7 +50,7 @@ kappa.py --a work/*/read/reader-a.md --b work/*/read/reader-b.md --labels main,k
     --collapse main,key --items batches/candidates.tsv
 ```
 
-The Yang–Mills readers had κ = 0.72 on "main or key" against the other labels. **κ measures agreement between the
+Campaign A's readers had κ = 0.72 on "main or key" against the other labels. **κ measures agreement between the
 readers, not accuracy:** two readers can agree and both be wrong, and κ says nothing about the summary sentences.
 Publish it with that sentence attached.
 
@@ -59,17 +59,16 @@ Publish it with that sentence attached.
 Select the union of the graph's numbered results (the top of the ranking in two tiers, sized for a hypothetical
 account of a chosen length) and every candidate that either reader labelled main or key. Record the label shown
 to readers by a fixed rule, for example: main if either reader said main, else key if either said key, else the
-graph tier. The Yang–Mills selection had 989 statements: 59 main results, 605 key results, 5 major and 312
+graph tier. Campaign A's selection had 989 statements: 59 main results, 605 key results, 5 major and 312
 numbered results from graph tiers, 8 without a label. The selection flag and the displayed label are different
 fields; keep both.
 
 ## Accuracy is measured elsewhere
 
-Measure accuracy only where the answer is known: on an earlier formalization whose human paper exists. Before the
-Yang–Mills campaign the same pipeline ran on a Navier–Stokes formalization: the selection matched the human
-paper's statements about twice as well as graph ranking alone, and 14 of 15 sampled summary sentences were
-accurate. Say that these spot checks were made on that project, and were not repeated on the target, so they give
-no accuracy rate for it.
+Measure accuracy only where the answer is known: on an earlier formalization whose human paper exists. Before
+campaign A the same pipeline ran on such a formalization: the selection matched the human paper's statements about
+twice as well as graph ranking alone, and 14 of 15 sampled summary sentences were accurate. Say that these spot
+checks were made on that project, and were not repeated on the target, so they give no accuracy rate for it.
 
 When no earlier formalization with a known paper exists, calibrate on a **hand-checked sample** of the target: a
 human reader checks about 15 randomly sampled summary sentences against the linked Lean, and reads the top of the

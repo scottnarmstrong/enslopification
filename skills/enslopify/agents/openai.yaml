@@ -1,0 +1,4 @@
+interface:
+  display_name: "Enslopify"
+  short_description: "Take a Lean development, a messy manuscript or both to a beautiful, checked paper"
+  default_prompt: "Use $enslopify to plan a campaign that turns this proof into a beautiful paper"

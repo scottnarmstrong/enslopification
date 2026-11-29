@@ -109,6 +109,40 @@ set -e
 [ $rc2 -eq 2 ] || fail "a missing root should exit 2 (got $rc2)"
 ok "closure.py: 9 declarations, --why chain, sorry check, missing root"
 
+# 3a. a second closure from a paper-facing layer: Foo.lemma is on the chain, Foo.Unused is reached only from the paper
+printf 'Foo.lemma\nFoo.Unused  # restated in the paper, used by nothing on the chain\n' > "$T/paper-roots.txt"
+$PY "$SK/closure.py" --db "$T/g.sqlite" --paper-roots-file "$T/paper-roots.txt" > "$T/paper.txt" || fail "--paper-roots-file"
+grep -q 'status of every declaration: chain 9, paper-only 1, dead 3' "$T/paper.txt" || fail "decl_status counts: $(cat "$T/paper.txt")"
+grep -q 'paper roots: 2 .*chain 1, paper-only 1' "$T/paper.txt" || fail "paper root statuses"
+[ "$(q "select status from decl_status where name='Foo.Unused'")" = paper-only ] || fail "Foo.Unused should be paper-only"
+[ "$(q "select status from decl_status where name='Foo.sorryThing'")" = dead ] || fail "Foo.sorryThing should be dead"
+[ "$(q "select count(*) from nodes where used = 1")" = 9 ] || fail "the paper layer changed used"
+set +e
+$PY "$SK/closure.py" --db "$T/g.sqlite" --paper-roots-file "$T/paper-roots.txt" --why Foo.Def > /dev/null 2>&1; rc=$?
+set -e
+[ $rc -eq 2 ] || fail "--paper-roots-file with --why should exit 2 (got $rc)"
+grep -q 'roots used: paper Foo.Unused, Foo.lemma; chain Foo.main' "$T/paper.txt" || fail "the roots used are not named: $(cat "$T/paper.txt")"
+[ "$(q "select sum(unproved) from decl_status")" = 1 ] || fail "only Foo.sorryThing should be unproved"
+# reachability from the paper roots is not proof: a facade root that relies on sorry is named, written as unproved, exit 1
+printf 'Foo.sorryThing  # a restatement whose proof is sorry\nFoo.Unused\n' > "$T/paper-sorry.txt"
+set +e
+$PY "$SK/closure.py" --db "$T/g.sqlite" --paper-roots-file "$T/paper-sorry.txt" > "$T/paper-sorry.out" 2> "$T/paper-sorry.err"; rc=$?
+set -e
+[ $rc -eq 1 ] || fail "a paper root that relies on sorry should exit 1 (got $rc)"
+grep -q 'NOT PROVED: 1 paper roots.*Foo.sorryThing' "$T/paper-sorry.err" || fail "the unproved root is not named: $(cat "$T/paper-sorry.err")"
+[ "$(q "select status||','||unproved from decl_status where name='Foo.sorryThing'")" = "paper-only,1" ] || fail "Foo.sorryThing should be paper-only and unproved"
+# a project axiom on the chain is an unproved assumption: exit 1, named
+cp "$T/g.sqlite" "$T/ax.sqlite"
+$PY -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("update nodes set kind=\"axiom\" where name=\"Foo.viaAux\""); c.commit()' "$T/ax.sqlite"
+set +e
+$PY "$SK/closure.py" --db "$T/ax.sqlite" --roots-file "$T/roots.txt" > /dev/null 2> "$T/ax.err"; rc=$?
+set -e
+[ $rc -eq 1 ] && grep -q 'Foo.viaAux' "$T/ax.err" || fail "an axiom in the closure should exit 1 and be named (rc $rc: $(cat "$T/ax.err"))"
+$PY "$SK/closure.py" --db "$T/g.sqlite" --roots-file "$T/roots.txt" > /dev/null || fail "closure again"
+[ "$(q "select count(*) from sqlite_master where name='decl_status'")" = 0 ] || fail "a stale decl_status survived a new closure"
+$PY "$SK/closure.py" --db "$T/dup.sqlite" --paper-roots-file "$T/paper-roots.txt" > /dev/null 2>&1 && fail "paper layer without a chain closure"
+ok "closure.py --paper-roots-file: chain 9, paper-only 1, dead 3; used untouched; table dropped by a new closure"
+
 # 4. comparison with a synthetic usage record
 {
   printf 'module\tdeclaration\tstatus\n'
@@ -191,7 +225,18 @@ $PY "$SK/extract.py" --lib-dir "$T/src/.lake/build/lib/lean" --out-dir "$T/src/r
 set -e
 [ $rc -eq 2 ] || fail "package_build.sh must refuse --out inside the checkout (got $rc)"
 [ $rc2 -eq 2 ] || fail "extract.py must refuse --out-dir inside the checkout (got $rc2)"
-ok "extract.py and package_build.sh dry runs; output inside the checkout refused"
+# a resumed extraction is bound to the build it started on: another build at the same path and count is refused
+mkdir -p "$T/lib2"; printf 'a' > "$T/lib2/A.olean"; printf 'b' > "$T/lib2/B.olean"
+printf '#!/bin/sh\ntouch "$2"\n' > "$T/fakelean.sh"
+$PY "$SK/extract.py" --lib-dir "$T/lib2" --out-dir "$T/plan-out" --chunk-size 1 --max-chunks 1 --lean-cmd "sh $T/fakelean.sh" > /dev/null \
+  || fail "extract.py with a stand-in Lean command"
+$PY "$SK/extract.py" --lib-dir "$T/lib2" --out-dir "$T/plan-out" --chunk-size 1 --lean-cmd "sh $T/fakelean.sh" > /dev/null \
+  || fail "a resumed extraction on the same build"
+rm -f "$T/plan-out"/chunk_00001.tsv
+printf 'rebuilt' > "$T/lib2/B.olean"
+set +e; $PY "$SK/extract.py" --lib-dir "$T/lib2" --out-dir "$T/plan-out" --chunk-size 1 --lean-cmd "sh $T/fakelean.sh" > "$T/plan-mix.txt" 2>&1; rc=$?; set -e
+[ $rc -eq 2 ] && grep -q 'different settings' "$T/plan-mix.txt" || fail "another build at the same path and count must be refused (rc $rc: $(cat "$T/plan-mix.txt"))"
+ok "extract.py and package_build.sh dry runs; output inside the checkout refused; a resumed plan is bound to its build"
 
 # 6. optional: real extraction of a tiny module with the given Lean
 if [ -n "${ENSLOP_LEAN:-}" ]; then

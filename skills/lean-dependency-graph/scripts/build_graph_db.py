@@ -29,7 +29,7 @@ A name declared in two modules (for example a challenge file with a placeholder 
 the same name) is an input error: exclude the module that the roots do not import with --exclude-module.
 
 Usage:
-  build_graph_db.py raw/ --db graph.sqlite --commit 3456e5e... --tool-version "Lean 4.32.0"
+  build_graph_db.py raw/ --db graph.sqlite --commit 0123abc... --tool-version "Lean 4.32.0"
 """
 import argparse
 import collections
@@ -124,8 +124,8 @@ def main():
     ap = argparse.ArgumentParser(
         description='Build the SQLite declaration graph from Extract.lean chunks (auxiliaries attributed to owners).',
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog='example:\n  build_graph_db.py raw/ --db graph.sqlite --commit 3456e5e75cf8d4cd558955a5c7638fba2d68f464 \\\n'
-               '      --source-url https://github.com/yang-mills-group/OpenAI-YM-20261028 --tool-version "Lean 4.32.0"')
+        epilog='example:\n  build_graph_db.py raw/ --db graph.sqlite --commit 0123456789abcdef0123456789abcdef01234567 \\\n'
+               '      --source-url https://example.org/owner/development --tool-version "Lean 4.32.0"')
     ap.add_argument('inputs', nargs='+', help='chunk_*.tsv files, or directories holding them')
     ap.add_argument('--db', required=True, help='output SQLite file')
     ap.add_argument('--force', action='store_true', help='overwrite an existing --db')

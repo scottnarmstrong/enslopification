@@ -19,7 +19,7 @@
     "manuscript": "SET-ME: the canonical manuscript directory, compiled (main.tex, main.aux, main.pdf)",
     "xref": "SET-ME: the output directory of cross_refs.py run on that manuscript",
     "report": "SET-ME: the editor's merged mismatch table (used by the re-check only)",
-    "lean": "SET-ME: the Lean source at the pinned commit",
+    "lean": "SET-ME: the Lean source at the pinned commit (route S: the directory of the frozen statements and the source lines)",
     "graph_db": "SET-ME: the dependency database built by lean-dependency-graph",
     "graph_hint": "query the dependency database with sqlite3 -readonly {{graph_db}} (table nodes: name, kind, module, path, line, used); only rows with used = 1 count",
     "read_dirs": ["{{lean}}", "{{manuscript}}"]

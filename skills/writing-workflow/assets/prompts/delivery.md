@@ -2,7 +2,7 @@
 
 The packet also holds every earlier review report ({{packet}}/reviews-1/ and {{packet}}/reviews-2/), the statement
 register ({{packet}}/REGISTER.md) and {{packet}}/build.txt: the commands the driver ran just before freezing the
-packet, with their output (it checked that the clause map has rows, recompiled standalone.pdf from the section file
+packet, with their output (it checked that the clause map, or on route S the group manifest, has rows, recompiled standalone.pdf from the section file
 with the manuscript's preamble, measured its pages against the allowance, and listed the statement labels that no
 earlier report names). Verify:
 
@@ -26,8 +26,9 @@ earlier report names). Verify:
    checks them on the integrated manuscript.
 7. **Every page rendered.** Render every page of standalone.pdf and read it: broken displays, overfull lines, bad
    breaks, missing end-of-proof marks.
-8. **Strength and inputs.** No statement is stronger than the Lean; every input is a labelled statement that exists
-   or a request in REQUESTS.md.
+8. **Strength and inputs.** No statement is stronger than the authority (the Lean, or on route S the frozen
+   statements and the audits); every input is a labelled statement that exists or a request in REQUESTS.md.
 
-Report after "Sources consulted:". State precisely what this review does not establish. End with exactly one of
-these lines: "Verdict: DELIVER" or "Verdict: NOT YET", and after NOT YET a list headed "Required before DELIVER".
+Report after "Sources consulted:". State precisely what this review does not establish. If the verdict is NOT YET,
+put the list headed "Required before DELIVER" before the closing block. The closing block is the coverage line and
+exactly one of "Verdict: DELIVER" or "Verdict: NOT YET".

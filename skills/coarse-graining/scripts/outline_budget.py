@@ -14,6 +14,10 @@ Usage:
   outline_budget.py outline.md --lines 7215
   outline_budget.py short/*.md --units-tsv units.tsv            (unit = file name stem, '-' or '.' alike)
   outline_budget.py --units-tsv units.tsv --emit-units-json     (unit entries for a rollout config)
+  outline_budget.py notes.md --words-max 4000                   (an explicit cap, e.g. detailed notes)
+
+--words-max N replaces the computed allowance by N words, whatever the Lean size: detailed notes are measured
+against their own cap, not left unmeasured. --no-budget measures nothing but the headings.
 """
 import argparse
 import csv
@@ -51,7 +55,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='examples:\n  outline_budget.py short/III.9.md --lines 7215          # 3 pages, 1,500 words\n'
                '  outline_budget.py short/*.md --units-tsv data/units.tsv --tolerance 0.10\n'
-               'Without a measured allowance the Yang-Mills outlines grew 4.4 times past their template.')
+               'Without a measured allowance campaign A\'s outlines grew 4.4 times past their template.')
     ap.add_argument('files', nargs='*', help='Markdown files to measure')
     ap.add_argument('--lines', type=int, help='Lean lines described by the file(s)')
     ap.add_argument('--units-tsv', help='TSV with a unit column and a lines column (e.g. units.tsv)')
@@ -64,8 +68,10 @@ def main():
     ap.add_argument('--min-pages', type=int, default=3)
     ap.add_argument('--max-pages', type=int, default=10)
     ap.add_argument('--tolerance', type=float, default=0.10, help='allowed overrun fraction (default 0.10)')
+    ap.add_argument('--words-max', type=int,
+                    help='explicit allowance in words, instead of one computed from the Lean lines (detailed notes)')
     ap.add_argument('--no-budget', action='store_true',
-                    help='only check the required headings (for detailed notes, which have no allowance)')
+                    help='only check the required headings; measures no allowance')
     ap.add_argument('--require-heading', action='append', default=[],
                     help='regex that some Markdown heading line must match (repeatable)')
     ap.add_argument('--emit-units-json', action='store_true',
@@ -103,7 +109,7 @@ def main():
                 text = f.read()
         except OSError as e:
             die(str(e))
-        if a.no_budget:
+        if a.no_budget or a.words_max is not None:
             lines = 0
         elif a.lines is not None:
             lines = a.lines
@@ -115,6 +121,8 @@ def main():
         else:
             die('give --lines or --units-tsv')
         pages, wmax = allowance(lines, a)
+        if a.words_max is not None:
+            pages, wmax = round(a.words_max / a.words_per_page), a.words_max
         w = count_words(text)
         heads = [ln for ln in text.split('\n') if ln.lstrip().startswith('#')]
         missing = [rx for rx in a.require_heading if not any(re.search(rx, h) for h in heads)]
@@ -123,7 +131,8 @@ def main():
         if a.no_budget:
             msg = f'{path}: {w} words (no allowance)'
         else:
-            msg = (f'{path}: {w} words; allowance {wmax} ({pages} pages for {lines} Lean lines); {status}'
+            scope = 'explicit cap' if a.words_max is not None else f'{pages} pages for {lines} Lean lines'
+            msg = (f'{path}: {w} words; allowance {wmax} ({scope}); {status}'
                    + (f' by {100 * (w - wmax) / wmax:.0f}%: shorten to at most {wmax} words' if over else ''))
         if missing:
             msg += '; missing headings: ' + ', '.join(missing)

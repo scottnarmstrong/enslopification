@@ -23,8 +23,9 @@ LEVEL). The measured size is the spine alone, before introduction and connecting
   -m MAXPAGES  exit 1 if the total exceeds MAXPAGES (use it as an allowance check)
   -n           dry run: print the commands, run nothing, exit 0
   -h           this help
-Exit 0 when measured (and within -m); 1 if the total exceeds -m or LaTeX wrote no PDF (the first
-errors of the log are printed); 2 on usage errors; 3 when the measurement could not run: pandoc
+Exit 0 when measured, within -m and without TeX errors; 1 if the total exceeds -m, LaTeX wrote no
+PDF, or the log reports errors even though a PDF exists (the first errors of the log are printed;
+pages are approximate while errors remain); 2 on usage errors; 3 when the measurement could not run: pandoc
 or latexmk not found, or -m given and no page count found. Exit 3 prints SKIPPED and the
 commands it would have run; nothing was measured, so it never counts as a pass.
 Example: typeset_spine.sh -p manuscript/main.tex -o build/spine -m 40 spine/SPINE-NATURAL.md
@@ -83,7 +84,8 @@ pandoc -f markdown -t latex --wrap=preserve "$spine" -o "$tmp/body.tex" || { ech
     '\providecommand{\href}[2]{#2}' '\providecommand{\url}[1]{\texttt{#1}}' \
     '\setcounter{secnumdepth}{0}' '\begin{document}' '\input{body}' '\end{document}'
 } > "$tmp/spine.tex"
-( cd "$tmp" && TEXINPUTS="$pre_dir:${TEXINPUTS:-}" latexmk "$latex_flag" -interaction=nonstopmode spine.tex > build.log 2>&1 ) || true
+lx_rc=0
+( cd "$tmp" && TEXINPUTS="$pre_dir:${TEXINPUTS:-}" latexmk "$latex_flag" -interaction=nonstopmode spine.tex > build.log 2>&1 ) || lx_rc=$?
 log="$tmp/spine.log"
 keep_outputs() {
   if [ -n "$outdir" ]; then
@@ -129,13 +131,22 @@ echo "errors: $errors"
 [ "$errors" -eq 0 ] || { grep -m 3 -A2 '^!' "$log" || true; echo "(pages are approximate while errors remain)"; }
 keep_outputs
 echo "typeset_spine: ${pages:-unknown} pages ($spine)"
+rc=0
 if [ -n "$maxpages" ]; then
   if [ -z "$pages" ]; then
     echo "typeset_spine: SKIPPED (no page count found): the allowance of $maxpages pages was not checked"
     exit 3
   elif [ "$pages" -gt "$maxpages" ]; then
     echo "typeset_spine: over the allowance of $maxpages pages"
-    exit 1
+    rc=1
   fi
 fi
-exit 0
+if [ "$errors" -ne 0 ]; then
+  echo "typeset_spine: $errors TeX error(s) reported although a PDF exists: fix them before trusting the pages"
+  rc=1
+fi
+if [ "$lx_rc" -ne 0 ] && [ "$errors" -eq 0 ]; then
+  echo "typeset_spine: latexmk exited with status $lx_rc although a PDF exists (see build.log): fix it before trusting the pages"
+  rc=1
+fi
+exit "$rc"

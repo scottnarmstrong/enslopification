@@ -26,9 +26,9 @@ def main():
     ap = argparse.ArgumentParser(
         description='Print pinned GitHub links to the exact line ranges of Lean declarations.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog='example:\n  lean_links.py --db graph.sqlite --repo-url https://github.com/yang-mills-group/OpenAI-YM-20261028 \\\n'
-               '      --commit 3456e5e75cf8d4cd558955a5c7638fba2d68f464 YangMills.WilsonFamily.Converges\n'
-               '  -> .../blob/3456e5e75cf8d4cd558955a5c7638fba2d68f464/PublicWilson.lean#L85-L90')
+        epilog='example:\n  lean_links.py --db graph.sqlite --repo-url https://example.org/owner/development \\\n'
+               '      --commit 0123456789abcdef0123456789abcdef01234567 Pkg.Family.Converges\n'
+               '  -> .../blob/0123456789abcdef0123456789abcdef01234567/Pkg/Family.lean#L85-L90')
     ap.add_argument('names', nargs='*', help='declaration names')
     ap.add_argument('--db', required=True, help='SQLite graph (lean-dependency-graph schema); opened read-only')
     ap.add_argument('--repo-url', required=True, help='https://github.com/ORG/REPO of the Lean source')

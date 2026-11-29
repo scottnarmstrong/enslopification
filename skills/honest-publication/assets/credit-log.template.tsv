@@ -1,0 +1,6 @@
+# Credit log: one row per idea or help received. Kept in the private working repository; the approved wordings go public.
+# kind: idea | source | device | confirms (the source only confirmed a decision: no credit beyond a mention)
+# approved: who approved the wording and the place, and when; empty = not public
+idea or help	kind	source	where used	wording of the acknowledgement	approved
+{{the idea, in one line}}	idea	{{paper, project or person}}	{{section, device or decision}}	{{the sentence as it will appear}}	{{author, date}}
+{{another}}	confirms	{{source}}	{{decision}}	{{"confirms" only}}

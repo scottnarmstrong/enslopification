@@ -267,9 +267,9 @@ def main():
                '      --src lean-src --dominators coarse/dominators.tsv --out-dir map/inventories\n'
                '  inventory.py --candidates --db graph.sqlite --assign declaration-units.tsv --src lean-src \\\n'
                '      --out-dir batches --min-mass 100 --batch-size 25\n'
-               'The readers of the Yang-Mills campaign saw 2,424 candidates in 106 groups. --repo-url\n'
-               '(e.g. https://github.com/yang-mills-group/OpenAI-YM-20261028) and --commit\n'
-               '(e.g. 3456e5e75cf8d4cd558955a5c7638fba2d68f464) are read from the graph when it records them.')
+               'The readers of campaign A saw 2,424 candidates in 106 groups. --repo-url\n'
+               '(e.g. https://example.org/owner/development) and --commit\n'
+               '(a full 40-character commit id) are read from the graph when it records them.')
     ap.add_argument('--db', required=True, help='SQLite graph (lean-dependency-graph schema); opened read-only')
     ap.add_argument('--assign', required=True, help='TSV assigning each declaration to one unit')
     ap.add_argument('--src', required=True, help='Lean source checked out at the commit (read only)')

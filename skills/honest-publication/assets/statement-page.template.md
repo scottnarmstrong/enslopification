@@ -9,6 +9,9 @@ commit `{{commit}}`).
    definition, with every quantifier, domain and order of limits as in the Lean.
 4. [**What is not claimed.**](#4-what-is-not-claimed)
 
+Route S (no formal source): omit section 1 and every Lean column; the precise statement is the frozen statement,
+and the check line says it was compared with the source by refute-first audits, not by any kernel.
+
 How this page was checked: {{e.g. "transcribed and compared definition by definition with the pinned Lean by AI
 agents, including quantifiers, spaces and the order of choices; this is an interpretation check, separate from the
 kernel check"}}. {{Scope limits, e.g. "the additional clauses D1–Dk were summarized without unfolding every

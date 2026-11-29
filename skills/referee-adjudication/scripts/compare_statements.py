@@ -3,7 +3,7 @@
 
 Usage:
   compare_statements.py OLD NEW [--envs auto|ENV,ENV,...] [--labels LABEL,LABEL,...]
-                        [--ignore-space] [--strip-comments] [--diff] [--allow-label-changes]
+                        [--ignore-space] [--strip-comments] [--diff] [--allow-label-changes | --strict]
 
 OLD and NEW are each a .tex file or a directory (every *.tex file below it). The text of every
 statement environment (between \\begin{ENV} and its \\end{ENV}) is compared byte for byte, matched
@@ -22,6 +22,9 @@ Reports CHANGED, REMOVED and ADDED statements, LABEL-REMOVED and LABEL-ADDED key
 Exit status: 0 nothing changed or removed (added statements and labels are allowed), 1 a statement
 changed or disappeared or a label disappeared (with --allow-label-changes, label differences are
 reported but do not fail), 2 usage or input error.
+--strict is the check behind "no statement or label changed": the statement set and the label set must be equal,
+so an added statement, an added unlabelled statement or an added label fails too (it compares everything and
+excludes --labels and --allow-label-changes). Equal sets say nothing about prose or whether a change is right.
 """
 import argparse
 import collections
@@ -132,7 +135,12 @@ def main():
     ap.add_argument("--strip-comments", action="store_true", help="remove TeX comments before comparing")
     ap.add_argument("--diff", action="store_true", help="print a unified diff of each changed statement")
     ap.add_argument("--allow-label-changes", action="store_true", help="report label differences without failing")
+    ap.add_argument("--strict", action="store_true",
+                    help="exact equality of the statement set and the label set: an added statement or label fails "
+                         "too (a diff audit's \"no statement or label changed\")")
     args = ap.parse_args()
+    if args.strict and (args.allow_label_changes or args.labels):
+        ap.error("--strict compares everything: it excludes --allow-label-changes and --labels")
 
     old_src, new_src = read_sources(args.old), read_sources(args.new)
     if args.envs == "auto":
@@ -176,9 +184,10 @@ def main():
             if args.diff:
                 for d in difflib.unified_diff(ob.split("\n"), nb.split("\n"), f"old {lab}", f"new {lab}", lineterm=""):
                     print(d)
+    soft = failures if args.strict else notes          # what is only a note unless --strict
     added = [lab for lab in sorted(new_l) if lab not in old_l] if only is None else []
     for lab in added:
-        notes.append(f"ADDED {lab} ({new_l[lab][0]}, {new_l[lab][2]})")
+        soft.append(f"ADDED {lab} ({new_l[lab][0]}, {new_l[lab][2]})")
 
     if only is None:
         lost = old_u - new_u
@@ -186,12 +195,15 @@ def main():
             first = body.strip().split("\n")[0][:70]
             failures.append(f"CHANGED-UNLABELLED {env} x{n}: {first!r}")
             changed += n
+        if args.strict:
+            for (env, body), n in sorted((new_u - old_u).items()):
+                failures.append(f"ADDED-UNLABELLED {env} x{n}: {body.strip().split(chr(10))[0][:70]!r}")
 
     label_issues = []
     for lab in sorted(old_labels - new_labels):
         label_issues.append(f"LABEL-REMOVED {lab}")
     for lab in sorted(new_labels - old_labels):
-        notes.append(f"LABEL-ADDED {lab}")
+        soft.append(f"LABEL-ADDED {lab}")
     if args.allow_label_changes:
         notes.extend(label_issues)
     else:

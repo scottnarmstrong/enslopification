@@ -1,9 +1,10 @@
 # The clause map and the correspondence notes
 
-The natural restatement changes the shape of every statement. The clause map is the record that
+Routes L and LS only; route S has [frozen groups](../SKILL.md#route-s-frozen-groups) instead. The natural restatement
+changes the shape of every statement. The clause map is the record that
 it did not change what is claimed: every clause of every frozen contract is assigned a
 destination, the union of the destinations equals what the Lean proves, nothing is dropped and
-nothing is strengthened ([L9](../../lean-to-manuscript/references/lessons-learned.md#l9)).
+nothing is strengthened ([L9](../../enslopify/references/lessons-learned.md#l9)).
 Undeclared losses, such as a condition that silently disappears, are the main risk; the general
 form of this rule is in the drift protocol of `math-paper-campaign` (reference
 `shared-controls.md`).
@@ -41,14 +42,17 @@ Keep two companion tables in the same section:
 
 - **Definition relocation:** frozen definition, what the opening part keeps, the later home or
   the prose that replaces the rest.
-- **Source evidence for scope-sensitive clauses:** key, the `used = 1` declarations with
-  file:line, and what the check of the source fixes. A clause is scope-sensitive when a natural
-  reading could change its strength.
+- **Source evidence for scope-sensitive clauses:** key, the `used = 1` declarations with file:line, **the
+  quantifier shape (∃ or ∀) of each producing declaration's conclusion, quoted**, and what the check fixes. A clause
+  is scope-sensitive when a natural reading could change its strength.
 
 ## Scope-sensitive clauses
 
 These are the clauses where a fluent restatement goes wrong. Each cites the declarations that fix
-it ([L12](../../lean-to-manuscript/references/lessons-learned.md#l12)). The kinds to look for:
+it and quotes their ∃ or ∀. **Words for thresholds in the code or the draft ("eventually", "admissible", "above a
+threshold") are not evidence that a result is universal**: in campaign A a reconciliation judged "for every
+admissible choice" faithful, and the independent review found the producing declarations conclude "there exist a run
+and a choice such that" ([L12](../../enslopify/references/lessons-learned.md#l12)). The kinds to look for:
 
 - one run of a construction against every admissible choice of its constants;
 - the full sequence of a limit against a subsequence or an extraction;
@@ -57,6 +61,15 @@ it ([L12](../../lean-to-manuscript/references/lessons-learned.md#l12)). The kind
 - uniqueness within a specified recursion against uniqueness from a weaker identity;
 - two objects that the Lean chooses separately, which a reader would identify;
 - the order of outer quantifiers: which objects are fixed before a sequence is given.
+
+## Formal-only clauses
+
+Tag in the note column every clause that exists only for the formal interface: conventions for junk values (an
+integral of a nonintegrable function is zero), abstract copies identified with the standard object by an
+isomorphism, hypotheses weaker than what the construction builds, packaging. Send each to the section on the formal
+statement, never to a natural statement; where a natural statement needs the real fact (integrability, say), state
+and prove it ([L15](../../enslopify/references/lessons-learned.md#l15)). In campaign A these sat in the opening
+definitions, and a specialist's review said they hid the real objects.
 
 ## Clauses requiring care
 
@@ -77,7 +90,7 @@ words are defined once for the whole collection, in the
 [relations table of honest-publication](../../honest-publication/references/correspondence-and-statement.md#relations);
 use them in exactly that sense. Cite only declarations in the closure of the main theorem
 (`used = 1`); the development contains routes that the main theorem does not use, and they are
-evidence for nothing ([L5](../../lean-to-manuscript/references/lessons-learned.md#l5)).
+evidence for nothing ([L5](../../enslopify/references/lessons-learned.md#l5)).
 
 **The paper claims nothing the Lean does not prove; weaker or more natural forms are allowed,
 stronger never.** A WEAKENING needs no permission; a statement stronger than its declarations is
@@ -90,7 +103,7 @@ correspondence table, published with the manuscript and pinned to one commit (se
 Check the names mechanically: export the closure (for example
 `sqlite3 graph.sqlite "select name from nodes where used=1" > used.txt`) and run
 `clause_map_check.py --used-names used.txt`, which flags every backticked dotted Lean name in the
-map files that is not in it. In the campaign the correspondence table of the opening part had 657
+map files that is not in it. In campaign A the correspondence table of the opening part had 657
 rows citing 807 names, all in the closure.
 
 ## The mechanical check and the review
@@ -107,6 +120,6 @@ dependence with the frozen clause. Typical findings: data of the main theorem le
 statement that depends on a definition given after it; the main theorem's scope mixed with its
 proof inputs. A clause map checks faithfulness, not readability: a main theorem whose clauses only
 point to supporting statements satisfies the map and is still a list
-([L10](../../lean-to-manuscript/references/lessons-learned.md#l10)).
+([L10](../../enslopify/references/lessons-learned.md#l10)).
 
 Run both again after every change to a frozen statement or to a later lemma that carries a clause.

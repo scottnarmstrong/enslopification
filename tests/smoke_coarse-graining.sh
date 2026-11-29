@@ -22,7 +22,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; }
 PY="python3 -I -B"
 
-for s in own_and_scale.py inventory.py unit_tables.py lean_links.py gh_math.py kappa.py outline_budget.py; do
+for s in own_and_scale.py inventory.py unit_tables.py lean_links.py gh_math.py kappa.py outline_budget.py check_names.py skeleton.py; do
   $PY "$SK/$s" --help > "$T/help.txt" || fail "$s --help"
   grep -q "example" "$T/help.txt" || fail "$s --help has no example"
 done
@@ -198,17 +198,79 @@ set +e; $PY "$SK/outline_budget.py" "$T/long.md" --lines 7215 > "$T/b2.txt"; rc=
 grep -q 'OVER by 34%' "$T/b2.txt" || fail "overrun message"
 set +e; $PY "$SK/outline_budget.py" "$T/long.md" --no-budget --require-heading '^## 1\.' > /dev/null; rc=$?; set -e
 [ $rc -eq 1 ] || fail "a missing heading must exit 1"
+# detailed notes are measured against an explicit cap, not left unmeasured (a 2,003-word file against 4,000, then 1,500)
+$PY "$SK/outline_budget.py" "$T/long.md" --words-max 4000 > "$T/b3.txt" || fail "notes within an explicit cap"
+grep -q '2003 words; allowance 4000 (explicit cap); OK' "$T/b3.txt" || fail "explicit cap message: $(cat "$T/b3.txt")"
+set +e; $PY "$SK/outline_budget.py" "$T/long.md" --words-max 1500 > "$T/b4.txt"; rc=$?; set -e
+[ $rc -eq 1 ] || fail "notes over an explicit cap must exit 1"
+grep -q 'OVER by 34%' "$T/b4.txt" || fail "explicit cap overrun message"
+grep -q -- '--no-budget' "$ROOT/skills/coarse-graining/assets/rollout.outlines.example.json" && fail "the notes rollout still passes --no-budget"
+grep -q -- '--words-max {{notes_max}}' "$ROOT/skills/coarse-graining/assets/rollout.outlines.example.json" || fail "the notes rollout does not measure the cap"
 printf 'unit\ttitle\tlines\nIII.9\tReset\t7215\nIII.10\tStep\t49448\n' > "$T/units.tsv"
 $PY "$SK/outline_budget.py" --units-tsv "$T/units.tsv" --emit-units-json > "$T/u.json" || fail "--emit-units-json"
 $PY -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["III.10"]["pages"]==10 and d["III.10"]["vars"]["words_max"]=="5000", d' \
   "$T/u.json" || fail "allowance JSON"
 ok "outline_budget.py"
 
+# check_names.py: every cited name on the chain or marked DEAD
+$PY - "$T/dot.sqlite" <<'PYEOF'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+c.execute('CREATE TABLE nodes(name TEXT PRIMARY KEY, used INTEGER)')
+c.executemany('INSERT INTO nodes VALUES (?,?)', [('Foo.bar', 1), ('Foo.baz', 0), ('Foo.dup.x', 1), ('Bar.dup.x', 1)])
+c.commit()
+PYEOF
+printf 'Uses `Foo.bar` and `Foo.dup.x`.\nDead: `Foo.baz` (DEAD).\nWrong: `Foo.baz`.\nMisspelt `Foo.barr`.\nShort `dup.x`.\nCode `x + y` and `a.b c`.\n' > "$T/note.md"
+set +e; $PY "$SK/check_names.py" "$T/note.md" --db "$T/dot.sqlite" > "$T/cn.txt"; rc=$?; set -e
+[ $rc -eq 1 ] || fail "check_names.py should exit 1 on bad citations (got $rc)"
+grep -q 'note.md:3: UNUSED Foo.baz' "$T/cn.txt" || fail "an unused name without the marker"
+grep -q 'note.md:4: UNKNOWN Foo.barr' "$T/cn.txt" || fail "an unknown name"
+grep -q 'note.md:5: SUFFIX dup.x matches 2 declarations' "$T/cn.txt" || fail "an ambiguous suffix"
+grep -q 'check_names: 6 citations in 1 file(s), 3 problem(s)' "$T/cn.txt" || fail "check_names summary: $(cat "$T/cn.txt")"
+printf 'Uses `Foo.bar` and `Foo.dup.x`.\nDead: `Foo.baz` (DEAD).\n' > "$T/note2.md"
+$PY "$SK/check_names.py" "$T/note2.md" --db "$T/dot.sqlite" > /dev/null || fail "check_names.py on a clean note"
+printf 'The tree `R` and the stray `u`.\n' > "$T/note3.md"
+set +e; $PY "$SK/check_names.py" "$T/note3.md" --db "$T/g.sqlite" --any-name > "$T/cn3.txt"; rc=$?
+$PY "$SK/check_names.py" "$T/note2.md" --db "$T/nodb.sqlite" > /dev/null 2>&1; rc2=$?; set -e
+[ $rc -eq 1 ] && grep -q 'UNUSED u' "$T/cn3.txt" || fail "--any-name should check undotted node names"
+[ $rc2 -eq 2 ] || fail "a missing database must exit 2 (got $rc2)"
+ok "check_names.py: unknown, unused (marker excuses), ambiguous suffix, --any-name, missing database"
+
+# skeleton.py (route LS): closure edges contracted to chosen nodes of the synthetic graph above. Chosen R, A, s, a1:
+# R->A, R->s (through the unchosen B), A->a1, A->s; R->s is redundant given R->A->s. Heights: a1 0, s 0, A 1, R 2.
+printf 'declaration\tlabel\nR\tthm:R\nA\tlem:A\ns\tlem:S\na1\t\n' > "$T/sk-nodes.tsv"
+printf 'citing\tcited\nthm:R\tlem:A\nlem:S\tlem:A\nlem:A\tlem:S\nlem:A\tlem:X\n' > "$T/sk-paper.tsv"
+$PY "$SK/skeleton.py" --db "$T/g.sqlite" --nodes "$T/sk-nodes.tsv" --paper-edges "$T/sk-paper.tsv" --out-dir "$T/sk" \
+  > "$T/sk.txt" || fail "skeleton.py"
+grep -q 'skeleton: 4 nodes (3 matched), 4 contracted edges, 3 after transitive reduction, height 2, 0 group(s)' "$T/sk.txt" \
+  || fail "skeleton summary: $(cat "$T/sk.txt")"
+grep -q 'in both 2, Lean only 1, paper only 1; labels without a node: 1' "$T/sk.txt" || fail "comparison: $(cat "$T/sk.txt")"
+[ "$(awk -F'\t' '$1=="R"{print $3}' "$T/sk/skeleton-nodes.tsv")" = 2 ] || fail "height of R"
+[ "$(awk -F'\t' '$1=="R" && $2=="s"{print $3}' "$T/sk/skeleton-edges.tsv")" = 0 ] || fail "R -> s should be reduced away"
+grep -q '^R	s	lean-only' "$T/sk/comparison.tsv" || fail "R -> s is a Lean-only dependency"
+grep -q '^s	A	paper-only' "$T/sk/comparison.tsv" || fail "s -> A is a paper-only citation"
+printf 'declaration\nu\n' > "$T/sk-bad.tsv"; printf 'declaration\nNo.Such\n' > "$T/sk-bad2.tsv"
+set +e
+$PY "$SK/skeleton.py" --db "$T/g.sqlite" --nodes "$T/sk-bad.tsv" --out-dir "$T/sk2" > /dev/null 2>&1; rc=$?
+$PY "$SK/skeleton.py" --db "$T/g.sqlite" --nodes "$T/sk-bad2.tsv" --out-dir "$T/sk2" > /dev/null 2>&1; rc2=$?
+set -e
+[ $rc -eq 1 ] || fail "a node off the chain must exit 1 (got $rc)"
+[ $rc2 -eq 2 ] || fail "an unknown declaration must exit 2 (got $rc2)"
+ok "skeleton.py: contraction, transitive reduction, heights, comparison (both 2, Lean only 1, paper only 1), refusals"
+
 # rollout configurations, if the driver of writing-workflow is present
 DRIVER="$ROOT/skills/writing-workflow/scripts/rollout.py"
-if [ -f "$DRIVER" ]; then
+AGENTS_EXAMPLE="$ROOT/skills/writing-workflow/assets/agents.example.json"
+if [ -f "$DRIVER" ] && [ -f "$AGENTS_EXAMPLE" ]; then
+  # the example profiles plus the 'reader-b' profile that rollout.key-statements.example.json asks for
+  $PY - "$AGENTS_EXAMPLE" "$T/agents-dry.json" <<'PYEOF'
+import json, sys
+a = json.load(open(sys.argv[1]))
+a["reader-b"] = {"extends": "reviewer", "model": "reader-b-model", "family": "other-family"}
+json.dump(a, open(sys.argv[2], "w"), indent=1)
+PYEOF
   for cfg in rollout.outlines.example.json rollout.compress.example.json rollout.key-statements.example.json; do
-    $PY "$DRIVER" "$AS/$cfg" --dry-run --workdir "$T/rw" --var "project=a test" --var "lean_root=$T" \
+    $PY "$DRIVER" "$AS/$cfg" --dry-run --workdir "$T/rw" --agents "$T/agents-dry.json" --var "project=a test" --var "lean_root=$T" \
         --var "map=$T" --var "batches=$T/bat" --var "outlines_workdir=$T/ow" > "$T/dry.txt" 2>&1 \
       || { cat "$T/dry.txt" >&2; fail "rollout.py --dry-run $cfg"; }
     grep -q 'nothing run' "$T/dry.txt" || fail "dry run of $cfg"
@@ -236,6 +298,6 @@ EOF
     ok "outline run (STATUS EDITED) and compression run in its own workdir (STATUS FAITHFUL there; EDITED kept)"
   fi
 else
-  echo "skip: rollout configurations (no $DRIVER)"
+  echo "skip: rollout configurations (no $DRIVER or no $AGENTS_EXAMPLE)"
 fi
 echo "smoke_coarse-graining: all checks passed"

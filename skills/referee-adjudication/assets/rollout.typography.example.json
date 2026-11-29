@@ -6,7 +6,9 @@
     "last line 'Clean pages: ...'. Then run writing-workflow's check_coverage.py --pages <first>-<last> on each",
     "report: a page in neither the table nor the clean-pages line was not reported as inspected. The same shape, with",
     "exposition-reviewer.md, the snapshot's sources in the packet and require '(?m)^\\W*Renamings:', runs the",
-    "exposition reviews of an editorial pass. Copy this file to <working repository>/rollout/, replace every SET-ME",
+    "exposition reviews of an editorial pass (set the vars scope, reader, exemplars, terms and global_devices, the",
+    "last to exposition-standards/assets/global-devices-checklist.md). Copy this file to <working repository>/rollout/,",
+    "replace every SET-ME",
     "value, run with --dry-run first."
   ],
   "workdir": ".",

@@ -98,6 +98,21 @@ expect 0 "clause map --rows-only: the natural spine's section 6" -- \
 has "6 row(s) with a clause id in 1 table(s)"
 expect 2 "clause map --rows-only: a missing file" -- "$PY" -I "$S/clause_map_check.py" --rows-only --map "$tmp/none.tsv"
 
+# --manifest (route S): each GROUPS.tsv row names an existing file with the stated SHA-256, an audit file, a FREEZE verdict
+mkdir -p "$tmp/gm/groups"
+printf '\\begin{lemma}\\label{lem:g1} G1. \\end{lemma}\n' > "$tmp/gm/groups/g1.tex"; echo "audit G1" > "$tmp/gm/audit-g1.md"
+H1="$("$PY" -I -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$tmp/gm/groups/g1.tex")"
+GA=(--rows-only --manifest --id-col '^group' --dest-col '^file')
+printf 'group\tversion\tfile\tsha256\taudit\tverdict\nG1\tv1\tgroups/g1.tex\t%s\taudit-g1.md\tFREEZE WITH REPAIRS\n' "$H1" > "$tmp/gm/GROUPS.tsv"
+expect 0 "manifest: a valid row passes" -- "$PY" -I "$S/clause_map_check.py" "${GA[@]}" --map "$tmp/gm/GROUPS.tsv"
+printf 'G2\tv1\tgroups/none.tex\t%064d\tnone.md\tREOPEN\n' 0 >> "$tmp/gm/GROUPS.tsv"
+expect 1 "manifest: a REOPEN row with missing files and a bad hash fails" -- "$PY" -I "$S/clause_map_check.py" "${GA[@]}" --map "$tmp/gm/GROUPS.tsv"
+has $'BAD-MANIFEST-ROW\tG2'; has "does not exist"; has "REOPEN"
+sed -i '$d' "$tmp/gm/GROUPS.tsv"
+printf 'G3\tv1\tgroups/g1.tex\t%064d\taudit-g1.md\tFREEZE\n' 0 >> "$tmp/gm/GROUPS.tsv"
+expect 1 "manifest: an existing file with a wrong sha256 fails" -- "$PY" -I "$S/clause_map_check.py" "${GA[@]}" --map "$tmp/gm/GROUPS.tsv"
+has "sha256 of groups/g1.tex differs"
+
 # the shipped clause-map header parses, with its example rows
 printf 'T1.h2\nT1.c3\n' > "$tmp/ids2.txt"; printf 'thm:main\nlem:energy\nprop:uniqueness\n' > "$tmp/labels2.txt"
 printf 'Pkg.Main.unique\n' > "$tmp/used2.txt"
@@ -128,6 +143,26 @@ for t in sorted((sk / "assets" / "prompts").glob("*.md")):
 PY
 pass=$((pass + 1)); echo "ok: prompt placeholders well formed and documented"
 
+# --- route S section and the anchors that other skills link to
+grep -qx '## Route S: frozen groups' "$SK/SKILL.md" || fail "SKILL.md lacks the exact heading '## Route S: frozen groups'"
+grep -qx '## Route LS intake' "$SK/references/spine-procedure.md" || fail "spine-procedure.md lacks '## Route LS intake'"
+grep -qx '## Formal-only clauses' "$SK/references/clause-map.md" || fail "clause-map.md lacks '## Formal-only clauses'"
+for f in group-draft group-audit; do
+  [ -f "$SK/assets/prompts/$f.md" ] || fail "missing assets/prompts/$f.md"
+done
+grep -q 'Verdict: FREEZE WITH REPAIRS' "$SK/assets/prompts/group-audit.md" || fail "group-audit.md lacks the verdict line"
+grep -q 'T-<n>' "$SK/assets/drift-log-template.md" || fail "drift-log template lacks the T and R entry kinds"
+# the route S handoff bundle (SPINE-NATURAL.md, CONTRACTS.md, GROUPS.tsv), obligations, proof status and support tags
+[ "$(cat "$SK/assets/GROUPS.template.tsv")" = "$(printf 'group\tversion\tfile\tsha256\taudit\tverdict')" ] || fail "GROUPS.template.tsv header"
+for w in 'SPINE-NATURAL.md' 'CONTRACTS.md' 'GROUPS.tsv' 'proof status' 'obligation'; do
+  sed -n '/^## Route S: frozen groups/,/^## References and scripts/p' "$SK/SKILL.md" | grep -q "$w" || fail "the route S section lacks: $w"
+done
+grep -q 'obligation' "$SK/assets/prompts/group-audit.md" || fail "group-audit.md lacks the obligations"
+grep -q 'proof status' "$SK/assets/prompts/group-audit.md" || fail "group-audit.md lacks the proof status"
+grep -q 'support: lean' "$SK/assets/SPINE-NATURAL-template.md" || fail "the natural template lacks the support tag"
+grep -q 'routes L, LS' "$SK/assets/SPINE-NATURAL-template.md" || fail "the natural template does not mark its Lean-only parts"
+pass=$((pass + 1)); echo "ok: route S section, intake and formal-only anchors, group templates"
+
 # --- the natural-spine template: its clause-map table is recognized
 printf '<ID>\n' > "$tmp/tids.txt"; printf '<label>\n' > "$tmp/tlabels.txt"
 expect 0 "clause map: the table of assets/SPINE-NATURAL-template.md parses" -- \
@@ -147,6 +182,13 @@ expect 3 "typeset: no pandoc or latexmk, with -m: SKIPPED" -- env PATH="$tmp/bin
 has "SKIPPED (pandoc and latexmk not found)"
 expect 3 "typeset: no pandoc or latexmk, without -m: SKIPPED" -- env PATH="$tmp/bin" "$BASH_BIN" "$S/typeset_spine.sh" "$tmp/NATURAL.md"
 expect 0 "typeset: dry run without the tools" -- env PATH="$tmp/bin" "$BASH_BIN" "$S/typeset_spine.sh" -n "$tmp/NATURAL.md"
+# latexmk exits non-zero although a PDF and a log without '!' lines exist (R3 item 10): the script fails (fake tools)
+mkdir -p "$tmp/fake"
+printf '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done\necho "Text." > "$out"\n' > "$tmp/fake/pandoc"
+printf '#!/usr/bin/env bash\necho x > spine.pdf; echo "Output written on spine.pdf (1 page, 10 bytes)." > spine.log\nexit 12\n' > "$tmp/fake/latexmk"
+chmod +x "$tmp/fake/pandoc" "$tmp/fake/latexmk"
+expect 1 "typeset: latexmk exits non-zero with a PDF and no TeX error: exit 1" -- env PATH="$tmp/fake:$PATH" bash "$S/typeset_spine.sh" "$tmp/NATURAL.md"
+has "latexmk exited with status 12"
 if command -v pandoc >/dev/null 2>&1 && command -v latexmk >/dev/null 2>&1; then
   expect 0 "typeset: natural spine compiles" -- bash "$S/typeset_spine.sh" -o "$tmp/build" "$tmp/NATURAL.md"
   has "errors: 0"; has "typeset_spine: 1 pages"
@@ -159,6 +201,10 @@ if command -v pandoc >/dev/null 2>&1 && command -v latexmk >/dev/null 2>&1; then
   printf '# Spine\n\n## A\n\nText.\n\n\\input{no-such-file-anywhere}\n' > "$tmp/ABORT.md"
   expect 1 "typeset: LaTeX writes no PDF: exit 1 with the first errors" -- bash "$S/typeset_spine.sh" "$tmp/ABORT.md"
   has "LaTeX wrote no PDF"; has "no-such-file-anywhere"
+  printf '# Spine\n\n## A\n\nText with $\\nosuchmacro{x}$ in it.\n' > "$tmp/TEXERR.md"
+  expect 1 "typeset: a TeX error with a PDF still written: exit 1" -- bash "$S/typeset_spine.sh" -o "$tmp/builderr" "$tmp/TEXERR.md"
+  has "TeX error(s) reported although a PDF exists"
+  [ -f "$tmp/builderr/spine.pdf" ] || fail "the erroneous run wrote no PDF, so the case was not reproduced"
   printf '%s\n' '\documentclass{article}' '\usepackage{amsmath,amsthm}' '\newtheorem{lemma}{Lemma}' \
     '\newtheorem{maintheorem}{Theorem}' '\begin{document}' 'unused body' '\end{document}' > "$tmp/main.tex"
   expect 0 "typeset: with a manuscript main.tex as preamble" -- bash "$S/typeset_spine.sh" -p "$tmp/main.tex" "$tmp/NATURAL.md"

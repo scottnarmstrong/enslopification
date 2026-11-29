@@ -28,6 +28,17 @@ E. Structure: statements that bundle several results; hypotheses buried in prose
    subsection proves and where it is used.
 F. Readability: sentences hard to parse; residue of the writing process; anything a referee
    would mark "unclear".
+G. Global devices: go through {{global_devices}} item by item and answer "present (page)",
+   "absent" or "not needed here, because ...". Then trace the principal objects of the section
+   through their definitions and name every chain that is not closed (a sum without its index
+   set, an equation without its data or normalization, a recursive remainder without an
+   initialization and an update, "produced by the construction" standing for a meaning). Finally
+   state in your own words, from the text alone, the mechanism that makes the main step work; say
+   where you could not.
+
+A proof sketch in the opening part is judged by the sketch template of the detail standard: it
+must be true, not complete. Report a sketch only if it says something false or names a mechanism
+the proof does not use; never ask it for constants or complete events.
 
 For each finding: location (section, statement, page), the heading letter, the problem in one or
 two sentences, and the exact replacement text (with the display or the new notation written out).

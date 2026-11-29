@@ -22,6 +22,9 @@ each passage with the best-written parts of the manuscript and with the standard
   a sentence saying what they achieve and where it is used; sentences that are lists of cross-references.
 - **F. Readability.** Sentences that are hard to parse; passive chains; leftovers of the writing process; anything
   a referee would mark "unclear".
+- **G. Global devices.** Go through {{global_devices}} item by item: "present (page)", "absent" or "not needed,
+  because ...". Name every definition chain that is not closed. State in your own words, from the text alone, the
+  mechanism of the main step; say where you could not.
 
 Begin with "Sources consulted:": what you read in full, what you only sampled, and anything you could not open.
 Then, for each finding, give: the location (section, statement number, page), the heading letter, the problem in one

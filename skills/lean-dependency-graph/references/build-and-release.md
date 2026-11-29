@@ -2,8 +2,8 @@
 
 The graph is read from compiled `.olean` files, so the campaign needs a compiled build of the pinned commit. This
 file covers getting one on a shared machine, and releasing it so that readers can load the development without
-recompiling it. Lessons: [L33](../../lean-to-manuscript/references/lessons-learned.md#l33),
-[L34](../../lean-to-manuscript/references/lessons-learned.md#l34).
+recompiling it. Lessons: [L33](../../enslopify/references/lessons-learned.md#l33),
+[L34](../../enslopify/references/lessons-learned.md#l34).
 
 ## Pin first
 
@@ -31,7 +31,7 @@ grep -E 'Elapsed|Maximum resident' "$LOGS/build.log" # record wall time and peak
   everything: a repository can hold unused tooling and experiments.
 - One heavy job at a time. Check the load first (`uptime`); do not start a build, an extraction and an analysis
   together. Limit the cores (`taskset`) and the priority (`nice`). A development of about one million lines, such
-  as the Yang–Mills one, takes hours to compile.
+  as campaign A's, takes hours to compile (a throttled build took 2.5 hours).
 - Write a one-line status entry for each step (toolchain, cache, build exit code, time, peak memory), with UTC
   times, so that a later reader knows what was run.
 - Write logs, extraction output and release files **outside the checkout**: a file written inside it is a local
@@ -62,7 +62,7 @@ everything to `--out`, outside the checkout, and appends a line per step to `STA
 5. **Split under the hosting limit.** GitHub release assets are limited to 2 GiB each: split at 1.9 GB
    (`split -b 1900M -d -a 1`) and checksum the parts as well as the whole.
 
-The Yang–Mills release: 2.2 GB compressed, in two parts, unpacking to 8.8 GB.
+Campaign A's release: 2.2 GB compressed, in two parts, unpacking to 8.8 GB.
 
 ## Loading a released build
 

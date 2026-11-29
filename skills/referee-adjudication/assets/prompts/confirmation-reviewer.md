@@ -4,7 +4,8 @@ Read-only, fresh context. A writer has applied an adjudicated referee report to 
 result can be integrated. Read only the frozen packet {{packet}}: the proposal in `proposal/` (with its response
 table, `NOTES.md` and `CROSS-EDITS.md`), the live files it replaces at the top of the packet, the adjudication
 `adjudication.md` and the referee report `referee-report.md`. Authority: the Lean in {{lean}} at commit
-{{lean_commit}}; {{graph_hint}}.
+{{lean_commit}}; {{graph_hint}}. (Route S: the authority is the frozen statements, the source lines and the audits
+named there.)
 
 Compare each proposal file with the live file it replaces (`diff`, or Python `difflib` if the shell is restricted),
 then run five checks.

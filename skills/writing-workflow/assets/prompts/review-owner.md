@@ -4,11 +4,12 @@ You own this one statement. Judge it on three criteria.
 
 **(i) Correct.** Compare it with its approved text in {{packet}}/SPINE-NATURAL.md: a main theorem must be byte for
 byte identical; any other change of wording must leave the mathematics unchanged. Then take every clause of
-{{packet}}/SPINE.md that the clause map assigns to {{item}} (the rows of {{packet}}/CLAUSE-MAP.tsv, or the table of
-section 6 of {{packet}}/SPINE-NATURAL.md when the map is kept there) and check that the statement carries it, with
-its scope (quantifier order, existence against "for every", uniformities, the order in which constants are chosen,
-every hypothesis). Then check it against the Lean. Strength in both directions: weaker than the Lean or than its
-contract is a finding, stronger is a blocker.
+{{packet}}/{{contracts_name}} that the clause map assigns to {{item}} (the rows of {{packet}}/{{map_name}}, or the
+table of section 6 of {{packet}}/SPINE-NATURAL.md when the map is kept there; route S: the contracts that name
+{{item}}) and check that the statement carries it, with its scope (quantifier order, existence against "for every",
+uniformities, the order in which constants are chosen, every hypothesis). Then check it against its authority (the
+Lean; on route S, or for a statement tagged `[support: audited]`, the source lines and the audits). Strength in both
+directions: weaker than the authority or than its contract is a finding, stronger is a blocker.
 
 **(ii) Understandable from the preceding text.** READ THE MANUSCRIPT IN ORDER, FROM THE BEGINNING UP TO THE
 STATEMENT, BEFORE YOU OPEN ANY SOURCE. Then inventory every symbol, object and quantifier the statement uses and where

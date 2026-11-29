@@ -1,13 +1,13 @@
 # Extracting declarations and references from compiled files
 
 How `Extract.lean`, `extract.py` and `build_graph_db.py` turn a compiled build into the graph, what each choice is
-for, and the counts from the Yang–Mills campaign. Lessons:
-[L3](../../lean-to-manuscript/references/lessons-learned.md#l3),
-[L34](../../lean-to-manuscript/references/lessons-learned.md#l34).
+for, and the counts from campaign A. Lessons:
+[L3](../../enslopify/references/lessons-learned.md#l3),
+[L34](../../enslopify/references/lessons-learned.md#l34).
 
 ## Why not the source text
 
-Before compiled files were available, the Yang–Mills graph was parsed from the source text: 0.96 million
+Before compiled files were available, campaign A's graph was parsed from the source text: 0.96 million
 references, of which about 57,000 resolved to the wrong declaration (heuristic resolution of short and dotted
 names). The graph read from the compiled files had 2.26 million references; 1.36 million of them were missing from
 the text graph, nearly all of them implicit: names made available by section variables and `open`, definitions
@@ -95,11 +95,11 @@ Further rules:
   recursor) — `--link-ctors` adds an edge from each inductive type to its constructors if you prefer to count them
   with the type. Record the choice: it changes the comparison with a usage record.
 - **A name declared twice stops the build.** A reference challenge file often declares the headline theorem with
-  a placeholder proof, and the solution declares the same name; the Yang–Mills build contained both. Exclude the
+  a placeholder proof, and the solution declares the same name; campaign A's build contained both. Exclude the
   module the roots do not import (`--exclude-module '^Challenge$'`); `nodes.sorry` marks any declaration whose
   proof still uses `sorryAx`.
 
-In the Yang–Mills build, after attribution, the closure of the 17 headline results had 74,093 declarations, while
+In campaign A's build, after attribution, the closure of the 17 headline results had 74,093 declarations, while
 the authors' record listed 100,151 used constants (plus the 17 headline constants) that collapse to 74,115 owners.
 
 ## Checks after building

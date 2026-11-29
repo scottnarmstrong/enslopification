@@ -25,12 +25,12 @@ and boxes were not measured. Undefined references never fail the check.
   -O            report overfull boxes without failing
   -n            dry run: print the wrapper and the commands, run nothing
   -S ARGS       extra arguments for check_shape.py, e.g. -S "--tag-regex '\bQ[0-6]\b'"
-  -V ARGS       extra arguments for check_vocabulary.py, e.g. -V "--lean-namespace YM"
+  -V ARGS       extra arguments for check_vocabulary.py, e.g. -V "--lean-namespace Pkg"
   -h            this help
 Without latexmk the two text checks still run; a failing one gives exit 1, else exit 3 (SKIPPED).
 A dry run (-n) runs nothing and exits 0.
 Environment: ENSLOP_MAIN_TEX, ENSLOP_PYTHON (default python3).
-Example: check_section.sh -m manuscript/main.tex -V "--lean-namespace YM" manuscript/part2/section.tex
+Example: check_section.sh -m manuscript/main.tex -V "--lean-namespace Pkg" manuscript/part2/section.tex
 EOF
 }
 

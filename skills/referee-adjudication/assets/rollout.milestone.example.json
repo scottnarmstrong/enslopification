@@ -1,0 +1,48 @@
+{
+  "_doc": [
+    "Draft milestone (referee-adjudication skill, references/draft-milestones.md): stage 'milestone' runs the",
+    "author-persona read of Part I and the diff audit of the revision on one frozen packet; stage 'test' runs the",
+    "comprehension test on the snapshot alone. Reports: <workdir>/draft/milestone/{persona,diff}.md and",
+    "<workdir>/draft/test/comprehension.md. Use a model family other than the writers' of the revision (profile",
+    "'reviewer' of your agents file, or a profile of your own). 'changes' is the revision's response tables in one file;",
+    "'author_brief' lists what the author values: exemplar, notation authority, style rules, recorded comments. On",
+    "route S, 'authority' names the frozen statements, the source lines of the provenance column and the audits of",
+    "the departures. Before freezing, the driver runs compare_statements.py --strict on the two snapshots (any added,",
+    "removed or changed statement or label is listed, and never stops the audit); its output is frozen as build.txt.",
+    "Copy this file to <working repository>/rollout/, replace every SET-ME value, run with --dry-run."
+  ],
+  "workdir": ".",
+  "agents": ["../agents.json", "../../writing-workflow/assets/agents.example.json"],
+  "limits": {"writer": 4, "reviewer": 6},
+  "vars": {
+    "templates": "{{driver_dir}}/../../referee-adjudication/assets/prompts",
+    "referee_scripts": "{{driver_dir}}/../../referee-adjudication/scripts",
+    "snapshot": "SET-ME: the frozen snapshot of the revised draft (make_packet.py)",
+    "previous": "SET-ME: the frozen snapshot of the previous draft",
+    "changes": "SET-ME: one file with the response tables of the revision",
+    "author_brief": "SET-ME: the file saying what the author values",
+    "authority": "SET-ME: the Lean at the pinned commit with its dependency database (used = 1 only), or on route S the frozen statements, the source lines and the audits",
+    "main_theorems": "SET-ME: the labels of the main theorems",
+    "reader": "an expert in the field of the result, checking each step with pen and paper",
+    "scope": "Part I: the abstract and the sections before the proofs",
+    "mechanisms": "SET-ME: five named mechanisms of the proof, chosen where human readers struggled"
+  },
+  "units": {
+    "draft": {"title": "the current draft"}
+  },
+  "stages": [
+    {"name": "milestone", "kind": "review", "profile": "reviewer",
+     "packet": ["manuscript={{snapshot}}", "previous={{previous}}", "changes.md={{changes}}",
+                "author-brief.md={{author_brief}}"],
+     "build": ["python3 -I {{referee_scripts}}/compare_statements.py {{previous}} {{snapshot}} --strict; echo \"[compare_statements --strict: exit status $?]\""],
+     "min_chars": 3000,
+     "reviews": {
+       "persona": {"prompt": "{{templates}}/author-persona.md", "require": "(?m)^\\W*Verdict:?\\W*(READY|NOT READY)"},
+       "diff": {"prompt": "{{templates}}/diff-audit.md", "require": "(?m)^\\W*Verdict:?\\W*(SETTLED|OPEN)"}}},
+    {"name": "test", "kind": "review", "profile": "reviewer",
+     "packet": ["manuscript={{snapshot}}"],
+     "min_chars": 1500,
+     "require": "(?m)^\\W*Mechanism 1:",
+     "reviews": {"comprehension": "{{templates}}/comprehension-test.md"}}
+  ]
+}

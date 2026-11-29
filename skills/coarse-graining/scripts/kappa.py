@@ -72,7 +72,7 @@ def main():
                '  kappa.py --file readings.tsv --item-col name --a-col first --b-col second --collapse main,key\n'
                '  kappa.py --a work/*/read/reader-a.md --b work/*/read/reader-b.md \\\n'
                '      --labels main,key,technical,bookkeeping --collapse main,key --items batches/candidates.tsv\n'
-               'The Yang-Mills selection: 2,424 statements, kappa = 0.72 on "main or key" against the rest.')
+               'Campaign A\'s selection: 2,424 statements, kappa = 0.72 on "main or key" against the rest.')
     ap.add_argument('--file', help='one TSV holding both readers\' labels')
     ap.add_argument('--a-col', help='label column of the first reader (with --file)')
     ap.add_argument('--b-col', help='label column of the second reader (with --file)')

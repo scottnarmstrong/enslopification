@@ -7,7 +7,9 @@ are sequential (never two Lean processes at once), niced, and resumable: a chunk
 exists is skipped, and a failed chunk leaves only a `.part` file and a log.
 
 Output directory (outside the checkout; one inside the directory that holds `.lake` is refused):
-  plan.json           lib dir, chunk size, module count (a resumed run must use the same values)
+  plan.json           lib dir, chunk size, module count, a hash of the ordered module list with each file's size
+                      and modification time, the extractor's hash and the Lean command (a resumed run must match
+                      all of them: another build at the same path is refused, never mixed in)
   modules.tsv         module, path of every listed .olean (in chunk order)
   chunk_NNNNN.tsv     Extract.lean output for chunk NNNNN (see Extract.lean for the record format)
   chunk_NNNNN.log     stderr/stdout of the Lean process, with wall time and peak memory
@@ -18,6 +20,7 @@ Usage:
   extract.py ... --dry-run          print the plan and the first command; run nothing, write nothing
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -95,7 +98,10 @@ def main():
         die(f'no .olean files selected under {lib}')
     chunks = [mods[i:i + a.chunk_size] for i in range(0, len(mods), a.chunk_size)]
     plan = {'lib_dir': str(lib), 'chunk_size': a.chunk_size, 'modules': len(mods),
-            'include': a.include, 'exclude': a.exclude, 'limit': a.limit}
+            'include': a.include, 'exclude': a.exclude, 'limit': a.limit, 'lean_cmd': a.lean_cmd,
+            'extract_sha256': hashlib.sha256(extract.read_bytes()).hexdigest(),
+            'modules_sha256': hashlib.sha256(''.join(
+                f'{m}\t{os.stat(p).st_size}\t{os.stat(p).st_mtime_ns}\n' for m, p in mods).encode()).hexdigest()}
     base_cmd = shlex.split(a.lean_cmd)
     if a.nice > 0:
         base_cmd = ['nice', '-n', str(a.nice)] + base_cmd

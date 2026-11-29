@@ -15,7 +15,8 @@ printed numbers. Writes, in --out DIR:
   cycles.tsv     the cycles of that graph (candidate loops to clear or confirm), with the units they cross
   pairs.tsv      one row per (citing unit, cited unit): counts, citations inside proofs, ranges, displays from proofs
   labels.tsv     every label: kind, unit, file:line, owner statement, printed number
-  unresolved.tsv citations of labels defined nowhere, and labels defined twice
+  unresolved.tsv citations of labels defined nowhere, labels defined twice, inputs not found (MISSING-INPUT) and a
+                 cycle list cut short by the cap or the step budget (CYCLES-TRUNCATED)
   by-pair/       citations.tsv split by (citing unit, cited unit): one file per checker group
 
 Units: --unit file (default; --unit-map can merge files, e.g. every part2/E-*.tex into one section), or section,
@@ -25,10 +26,14 @@ Heuristics, stated: a proof is attributed to the statement named in its optional
 Lemma~\\ref{x}]), else to the closest preceding labelled statement in the same file; theorem-like environments are
 those declared with \\newtheorem or \\declaretheorem plus --statement-envs; remarks, examples and notation do not give
 graph edges (--nonlogical-envs). Comments and verbatim text are ignored. \\import and \\subimport are not followed.
+The inventory is the sweep's list of citation ids (column id of citations.tsv, C1, C2, ...): the sweep is complete
+when every id has one verdict. It is complete only if every active \\input was read and the cycle list was not cut.
 
 Usage:
   cross_refs.py MAIN.tex --out DIR [--aux MAIN.aux] [--unit file|section|chapter|part] [--unit-map TSV] [--all]
-Exit status: 0 ok; 1 a citation of an undefined label or a label defined twice; 2 usage or input error.
+Exit status: 0 ok; 1 a citation of an undefined label, a label defined twice, an active \\input/\\include/\\subfile
+that was not found, or a cycle list cut short by --max-cycles, --max-cycle-len or the step budget; 2 usage or input error.
+Does not read meaning: a citation without \\ref escapes it, as do typed numbers.
 """
 from __future__ import annotations
 
@@ -441,12 +446,13 @@ def tarjan(nodes: list[str], adj: dict[str, set[str]]) -> list[list[str]]:
 
 
 def simple_cycles(comp: list[str], adj: dict[str, set[str]], order: dict[str, int], limit: int,
-                  max_len: int = 12, budget: int = 200000) -> list[list[str]]:
-    """Elementary cycles inside one strongly connected component, each reported once (from its smallest node)."""
+                  max_len: int = 12, budget: int = 200000) -> tuple[list[list[str]], list[str]]:
+    """Elementary cycles inside one strongly connected component, each reported once (from its smallest node), and
+    the reasons the enumeration may be incomplete: the cap on cycles, the step budget, a path cut at max_len."""
     members = sorted(comp, key=lambda x: order.get(x, 0))
     rank = {v: i for i, v in enumerate(members)}
     cycles: list[list[str]] = []
-    steps = 0
+    steps, cut = 0, False
     for s in members:
         stack = [(s, [s])]
         while stack and len(cycles) < limit and steps < budget:
@@ -457,9 +463,15 @@ def simple_cycles(comp: list[str], adj: dict[str, set[str]], order: dict[str, in
                     continue
                 if w == s:
                     cycles.append(path + [s])
-                elif w not in path and len(path) < max_len:
-                    stack.append((w, path + [w]))
-    return cycles
+                elif w not in path:
+                    if len(path) < max_len:
+                        stack.append((w, path + [w]))
+                    else:
+                        cut = True
+    why = (["the cap on cycles was reached"] if len(cycles) >= limit else []) \
+        + (["the step budget was used up"] if steps >= budget else []) \
+        + ([f"paths were cut at length {max_len}"] if cut else [])
+    return cycles, why
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -482,7 +494,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--nonlogical-envs", default=",".join(NONLOGICAL_DEFAULT),
                     help="theorem-like environments that give no graph edges (default: %(default)s)")
     ap.add_argument("--proof-envs", default="proof", help="proof environments, comma-separated (default: proof)")
-    ap.add_argument("--max-cycles", type=int, default=200, help="cap on the cycles listed (default 200)")
+    ap.add_argument("--max-cycles", type=int, default=200,
+                    help="cap on the cycles listed (default 200); reaching it fails the run (CYCLES-TRUNCATED)")
+    ap.add_argument("--max-cycle-len", type=int, default=12,
+                    help="longest cycle searched (default 12); a cut fails the run (CYCLES-TRUNCATED)")
     a = ap.parse_args(argv)
     main_tex = Path(a.main)
     if not main_tex.is_file():
@@ -603,9 +618,11 @@ def main(argv: list[str] | None = None) -> int:
           cnt["proof"], cnt["statement"]] for (s, d), cnt in sorted(edge_info.items(), key=lambda kv: (order[kv[0][0]], order[kv[0][1]]))])
     nodes = sorted(set(adj) | {d for ds in adj.values() for d in ds}, key=lambda x: order.get(x, 0))
     comps = tarjan(nodes, adj)
-    crow = []
+    crow, truncated = [], []
     for comp in comps:
-        for cyc in simple_cycles(comp, adj, order, a.max_cycles - len(crow)):
+        found, why = simple_cycles(comp, adj, order, a.max_cycles - len(crow), a.max_cycle_len)
+        truncated += [w for w in why if w not in truncated]
+        for cyc in found:
             units = []
             for lab in cyc[:-1]:
                 u = un(L[lab]["unit"])
@@ -621,14 +638,25 @@ def main(argv: list[str] | None = None) -> int:
     tsv(out / "labels.tsv", ["label", "kind", "unit", "file", "line", "where", "owner", "printed"],
         [[r["label"], r["kind"], un(r["unit"]), r["file"], r["line"], r["where"], sc.owner_of(r),
           numbers.get(r["label"], "")] for r in by_order])
+    # An inventory that missed a file or a cycle is not complete: both fail the run (exit 1) and are listed.
+    for msg in sc.missing_inputs:
+        unresolved.append(["MISSING-INPUT", msg.split(": ", 1)[-1], msg.split(": ", 1)[0], ""])
+    for why in truncated:
+        unresolved.append(["CYCLES-TRUNCATED", why,
+                           "cycles.tsv: raise --max-cycle-len" if why.startswith("paths") else
+                           "cycles.tsv: raise --max-cycles", ""])
     tsv(out / "unresolved.tsv", ["problem", "label", "at", "also_at"], unresolved)
     for msg in sc.missing_inputs:
-        print(f"cross_refs: warning: input not found: {msg}", file=sys.stderr)
+        print(f"cross_refs: MISSING active input: {msg}", file=sys.stderr)
+    for u in unresolved:
+        if u[0] == "CYCLES-TRUNCATED":
+            print(f"cross_refs: CYCLES TRUNCATED: {u[1]}; the cycle list is incomplete (raise --max-cycles or --max-cycle-len)",
+                  file=sys.stderr)
     n_undef = sum(1 for u in unresolved if u[0] == "UNDEFINED")
     print(f"cross_refs: {n_cross} cross-unit citations ({n_proof} in proofs) over {len(pairs)} unit pairs; "
           f"{len(sc.ranges)} range citation(s); {len(crow)} candidate cycle(s) in {len(comps)} component(s); "
-          f"{n_undef} undefined, {len(sc.duplicates)} duplicate label(s); {len(L)} labels; "
-          f"aux {'read' if numbers else 'not used'}; tables in {out}")
+          f"{n_undef} undefined, {len(sc.duplicates)} duplicate label(s), {len(sc.missing_inputs)} missing "
+          f"input(s); {len(L)} labels; aux {'read' if numbers else 'not used'}; tables in {out}")
     return 1 if unresolved else 0
 
 

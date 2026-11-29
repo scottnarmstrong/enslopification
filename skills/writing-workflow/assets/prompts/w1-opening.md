@@ -37,5 +37,5 @@ of proof. The integrated manuscript ({{manuscript}}) shows the voice.
 **Allowance: {{pages}} pages**, measured on standalone.pdf. Over the allowance means not done. If the section cannot
 be complete within it, stop at the allowance, say in NOTES.md what is missing and how many pages it needs, and why.
 
-Deliverables in {{stage_dir}}: {{file}}, standalone.pdf, correspondence.tsv, NOTES.md, REQUESTS.md, partI-edits.md
+Deliverables in {{stage_dir}}: {{file}}, standalone.pdf, correspondence.tsv (routes L and LS only), NOTES.md, REQUESTS.md, partI-edits.md
 (exact edits to other sections of the opening part, or "None.").

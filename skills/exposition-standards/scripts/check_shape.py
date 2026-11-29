@@ -212,10 +212,10 @@ def main():
                     "them with targets and caps. Exit 1 if any cap is exceeded.",
         epilog="""defaults: theorem/proposition/lemma/corollary target 100, cap 150, at most 4
 references; definition 120/200/6; main theorems (environment maintheorem) 200/250/8. These are
-this collection's defaults (the word caps and the four-reference cap are the published caps of the
-Yang-Mills campaign, 2026); change them with --config or --env.
+this collection's defaults (the word caps and the four-reference cap are those measured in campaign
+A); change them with --config or --env.
 
-example (the Yang-Mills tags; ranges such as Q0--Q6 count once):
+example (the tags of one manuscript; ranges such as Q0--Q6 count once):
   check_shape.py --root main.tex \\
     --tag-regex '\\b(?:RG|MT|UB|UV|IV|FC|MC|ST|SC|PH|RC|TR|NF|OP|CT|Q[0-6]|B[1-6]|E[1-7]|W[0-3])\\b'
   check_shape.py --env thm=100/150/4 --main-env mainthm --json part2/*.tex

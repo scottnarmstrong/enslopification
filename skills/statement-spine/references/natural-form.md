@@ -1,12 +1,12 @@
 # Natural form, not the Lean's shape
 
-A formal statement is shaped by the proof assistant: long conjunctions, structures that package a
-construction with its properties, side conditions that one later proof needs, existence of
-witnesses that a reader would call "the" objects. Copied into a paper it is faithful and
-unreadable. In the Yang–Mills campaign (2026) the first drafts' propositions ran to nearly a page,
-one definition had 776 words, and one section was 92% definitions; the drafts were rejected
-([L9](../../lean-to-manuscript/references/lessons-learned.md#l9)). Restate the frozen contracts
-in natural form, with the same mathematics, before any prose is written.
+A source statement has the shape of its source: in a formal development, long conjunctions, structures that package
+a construction with its properties, side conditions that one later proof needs, witnesses that a reader would call
+"the" objects; in a manuscript grown through repair rounds, hypotheses added one by one. Copied into a paper it is
+faithful and unreadable. In campaign A the first drafts' propositions ran to nearly a page, one definition had 776
+words, and one section was 92% definitions; the drafts were rejected
+([L9](../../enslopify/references/lessons-learned.md#l9)). Restate the frozen contracts
+(route S: the frozen groups) in natural form, with the same mathematics, before any prose is written.
 
 ## The rules
 
@@ -22,16 +22,16 @@ in natural form, with the same mathematics, before any prose is written.
 5. **No packaging statements.** Never "there is a family such that the following assertions
    hold". The conditions of a construction belong in the setup where its objects are introduced;
    the statements are then about those objects.
-6. **Existence against every, as the Lean decides**
-   ([L12](../../lean-to-manuscript/references/lessons-learned.md#l12)). If the Lean proves that one
+6. **Existence against every, as the authority decides**
+   ([L12](../../enslopify/references/lessons-learned.md#l12)). If the Lean (route S: the audited source) proves that one
    run of the construction works, write "there is a choice of the constants, made in the order of
    Appendix C, such that …" and afterwards "for the constants of Theorem X"; never "for admissible
    constants", which a reader takes as "for every choice above the thresholds". If the objects are
    chosen rather than defined, the setup says so ("the construction of Section 3 chooses …; fix
    this choice"); the statements must not turn the constructed objects into "some objects with
-   these properties" ([L11](../../lean-to-manuscript/references/lessons-learned.md#l11)).
+   these properties" ([L11](../../enslopify/references/lessons-learned.md#l11)).
 7. **Hypotheses stay with their users**
-   ([L13](../../lean-to-manuscript/references/lessons-learned.md#l13)). A statement carries every
+   ([L13](../../enslopify/references/lessons-learned.md#l13)). A statement carries every
    hypothesis that its users rely on. Meet a cap by splitting the statement or by defining objects
    earlier, never by moving a hypothesis into the surrounding prose.
 8. **Caps, measured.** Statements: target 100 words, cap 150; definitions: target 120, cap 200;
@@ -50,8 +50,8 @@ Lean-shaped (89 counted words, five ideas):
 > where $C_0$ depends only on $d$ and $L$; (d) the map $\rho_{k+1}\mapsto\rho_k$ is measurable;
 > (e) $c_0\le 1/(4C_0)$.
 
-Natural (41 counted words, one idea). The prose before the statement defines $\rho_N=\rho^{\rm in}$ and $\rho_k=T_k\rho_{k+1}$
-(clauses a, b). Then:
+Natural (41 counted words, one idea). The prose before the statement defines $\rho_N=\rho^{\rm in}$ and
+$\rho_k=T_k\rho_{k+1}$ (clauses a, b). Then:
 
 > **Proposition 4 (one step).** There are $c_0,C_0>0$, depending only on $d$ and $L$, such that for
 > every $N$ and every $k<N$,
@@ -66,31 +66,31 @@ it. Every one of the five clauses gets a row in the clause map.
 
 The main theorems are the statements a referee reads first. Their conclusions are clauses with
 formulas, at most 250 counted tokens and 8 references; every other statement cites at most four
-results ([L10](../../lean-to-manuscript/references/lessons-learned.md#l10)).
+results ([L10](../../enslopify/references/lessons-learned.md#l10)).
 
 A theorem whose clauses only point to supporting statements by label can be under every word
-cap. In the Yang–Mills campaign the first version of the detailed main theorem had a conclusion
-that listed about forty labels of other results. It went through the owner and fresh-reader
+cap. In campaign A the first version of the detailed main theorem had a conclusion that listed about forty labels of
+other results. It went through the owner and fresh-reader
 reviews, which judge faithfulness, and the shape check did not yet cover main theorems.
 Rewritten, it has five clauses, and the map to the supporting results is in the text after it.
 A word cap does not catch a list; the reference cap does. Ask of every main theorem: would a
 referee accept this as the statement of the paper's result?
 
-## The literal formal statement stands apart
+## The literal formal statement stands apart (routes L and LS)
 
 The exported formal statement is rarely the theorem a reader wants
-([L15](../../lean-to-manuscript/references/lessons-learned.md#l15)). In the Yang–Mills campaign
-the formal specification asks only that some positive slope of the coupling exist and contains no
-stress tensor; the construction gives more on both counts, and the detailed main theorem says so.
-State the natural theorem first; put the literal one, with the formal conventions it needs, apart
-from it ("Correspondence with the formal statement": an appendix, or, as in that campaign's second
-draft, the last sections of the opening part), compared definition by definition. Define the
-formal axioms first as counted definitions so that the literal statement is short.
+([L15](../../enslopify/references/lessons-learned.md#l15)). In campaign A the formal specification asks only that some
+positive constant exist and mentions none of the objects the construction produces; the construction gives more on both
+counts, and the detailed main theorem says so. State the natural theorem first; put the literal one, with the formal
+conventions it needs, apart from it ("Correspondence with the formal statement": an appendix, or the last sections of
+the opening part), compared definition by definition; clauses that exist only for the formal interface go there too
+([clause map](clause-map.md#formal-only-clauses)). Define the formal axioms first as counted definitions so that the
+literal statement is short.
 
 ## Definitions of the opening part
 
 Define only the public objects needed to state the main theorems and the principal statements
-([L14](../../lean-to-manuscript/references/lessons-learned.md#l14)). Each is concrete, by formula,
+([L14](../../enslopify/references/lessons-learned.md#l14)). Each is concrete, by formula,
 with one sentence of purpose and one to three interpreting sentences; never a translation of a
 Lean structure, never a list of types. Give each item of a property list its own label so that the
 text can cite it. Everything else is defined in the later part where it is used, and the
@@ -98,12 +98,11 @@ definition-relocation table of the clause map says where.
 
 ## The number of statements may change
 
-Natural form merges and splits. In the Yang–Mills campaign the reconciled propositions became
-fifteen principal statements (the ultraviolet part as an inductive one-step theorem followed by a
-multiscale theorem, the order of a standard monograph on the renormalization group) and the two
-main theorems; their side conditions went to later statements and definitions. This is allowed
-because the clause map shows that the union of the new statements is the frozen contract, nothing
-dropped and nothing strengthened ([clause map](clause-map.md)).
+Natural form merges and splits. In campaign A the reconciled propositions became fifteen principal statements (one
+part as an inductive one-step theorem followed by a multiscale theorem, the order of a standard monograph of the
+field) and the two main theorems; their side conditions went to later statements and definitions. This is allowed
+because the clause map shows that the union of the new statements is the frozen contract, nothing dropped and
+nothing strengthened ([clause map](clause-map.md)); in route S the group audits and the closure audit play that role.
 
 ## Writing the natural spine
 

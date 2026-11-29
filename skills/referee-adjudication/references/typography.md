@@ -2,7 +2,7 @@
 
 Compilation and automatic checks do not see a display broken across lines, a third of a page left blank, or two
 pages that describe the authorship of the text differently. Only eyes on every rendered page do
-([L29](../../lean-to-manuscript/references/lessons-learned.md#l29)). Run this pass before every release and after
+([L29](../../enslopify/references/lessons-learned.md#l29)). Run this pass before every release and after
 any pass that moves much text; it changes layout and wording around statements, never a statement, a label or the
 mathematics.
 
@@ -29,7 +29,7 @@ mathematics.
 `assets/prompts/typography-reviewer.md` asks for four parts, in this order:
 
 1. `Sources consulted:` the images looked at and their resolution, the text search, the zooms, and the pages that
-   could not be opened ([L22](../../lean-to-manuscript/references/lessons-learned.md#l22));
+   could not be opened ([L22](../../enslopify/references/lessons-learned.md#l22));
 2. the defects table, `| Page | Quote | Defect | Suggested fix |`, one page per row, with enough quoted text to
    find the place in the source and the fix in TeX where possible;
 3. `Needs the editor:` defects whose fix would change a statement, a label or the mathematics;
@@ -66,7 +66,7 @@ reviewer.
 ## Checks after the pass
 
 ```
-compare_statements.py before/ after/          # no statement changed, no label lost
+compare_statements.py before/ after/ --strict   # no statement changed, no label lost or added
 ```
 
 Then compile (no `??`, no undefined or duplicate labels), compare the page count with the one before, run the
@@ -78,7 +78,7 @@ that no statement or label changed.
 What is on record: reviewers were asked to look at every page image of their range at the stated resolution, and
 each reported its defects and its clean pages; the writer's response table answers every reported defect. What a
 script verified: with `check_coverage.py --pages`, that no page of the range is missing from the reports; with
-`compare_statements.py`, that no statement or label changed. Not verified: that a reviewer looked at a page it
+`compare_statements.py --strict`, that no statement or label changed. Not verified: that a reviewer looked at a page it
 listed, or that a page reported clean has no defect ("clean" means no defect was reported at that resolution).
 The pass checks no mathematics; a sentence it rewords still needs the prose-truth check of `writing-workflow` if
 its meaning could have changed.

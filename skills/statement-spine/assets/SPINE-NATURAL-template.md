@@ -1,10 +1,13 @@
 # Natural spine of Part I: <the result, in a few words>
 
 <!--
-Template of the statement-spine skill for the natural spine (SPINE-NATURAL.md): the frozen
-contracts of SPINE.md (template SPINE-template.md) restated in natural form, with the same
-mathematics. Once the author approves this file it is the authority for statements; SPINE.md
-stays the record it must cover, through the clause map in section 6.
+Template of the statement-spine skill for the natural spine (SPINE-NATURAL.md), on every route.
+Routes L, LS: the frozen contracts of SPINE.md (template SPINE-template.md) restated in natural
+form, with the same mathematics; SPINE.md stays the record it must cover, through the clause map
+in section 6. Route S: the approved statements of all groups, assembled; no SPINE.md and no
+clause map; the group manifest GROUPS.tsv and CONTRACTS.md take their place. Parts marked
+"routes L, LS" are Lean-only: leave them out on route S. Once the author approves this file it
+is the authority for statements.
 Replace every <...>. Keep the section order: it is the order that assets/prompts/natural-form.md
 asks for. Every statement and definition is a raw LaTeX environment with a label, so that pandoc
 passes it through (typeset_spine.sh), check_shape.py counts it, and writers copy it verbatim.
@@ -15,8 +18,10 @@ honest-publication/references/correspondence-and-statement.md says.
 
 Status: <natural draft | clause map reviewed | approved by the author on <date>>
 Approved file: SHA-256 <hash> (filled in when the author approves)
-Restates: SPINE.md, SHA-256 <hash>. Lean: <repository> at commit <hash>; closure of <root
-declarations> (`used = 1` in <dependency database>).
+Routes L, LS: restates SPINE.md, SHA-256 <hash>. Lean: <repository> at commit <hash>; closure of
+<root declarations> (`used = 1` in <dependency database>).
+Route S: assembled from the group files of GROUPS.tsv (SHA-256 of each there); contracts in
+CONTRACTS.md; source: <the source manuscript, as pinned>.
 Binding: <STYLE.md>, <DETAIL-STANDARD.md>, exemplar <EXEMPLAR.md>. Caps: statements <100>/<150>
 words, definitions <120>/<200>, main theorems <250> counted tokens and <8> references, other
 statements <4> references.
@@ -38,7 +43,7 @@ frozen definition went.>
 \end{definition}
 
 - Purpose: <one sentence>. Interpretation: <one to three sentences, each literally true>.
-- Correspondence: `<Namespace.declaration>`, <relation>.
+- Correspondence (routes L, LS): `<Namespace.declaration>`, <relation>. Source (route S): <file:lines>.
 
 ## 3. Main theorems
 
@@ -50,7 +55,8 @@ statement goes to the appendix "Correspondence with the formal statement".>
 <statement>
 \end{maintheorem}
 
-- Correspondence: <declarations, relation>.
+- Support (route LS): [support: lean | audited | both].
+- Correspondence (routes L, LS): <declarations, relation>. Source (route S): <file:lines>; audit <id>.
 
 ## 4. Principal statements
 
@@ -62,18 +68,20 @@ statement goes to the appendix "Correspondence with the formal statement".>
 
 - Role: <one sentence: what it is for; which steps of the deduction use it>.
 - Proof: <Part II section, and the later lemmas it combines>.
-- Correspondence: `<Namespace.declaration>` (`used = 1`), <relation>.
+- Support (route LS): [support: lean | audited | both]; an audited statement names no declaration.
+- Correspondence (routes L, LS): `<Namespace.declaration>` (`used = 1`), <relation>. Source (route S): <file:lines>;
+  audit <id>.
 
 ## 5. Later lemmas and definitions (editable targets)
 
-| Label | Statement in one line | Carries clauses | Home | Lean (`used = 1`) |
+| Label | Statement in one line | Carries clauses (routes L, LS) | Home | Lean (`used = 1`; routes L, LS) |
 |---|---|---|---|---|
 | <lem:key> | <...> | <clause ids> | <Part II section> | `<declaration>` |
 
 <Write a later lemma as a raw LaTeX environment under the table when its exact wording is fixed
 now; the writers of its home section refine the rest.>
 
-## 6. Clause map
+## 6. Clause map (routes L, LS; route S: the group manifest GROUPS.tsv instead)
 
 <One row for every clause id of SPINE.md: in the table below, or in CLAUSE-MAP.tsv (header:
 assets/clause-map-header.tsv) with one line here pointing to it; clause_map_check.py reads both.>
@@ -113,5 +121,5 @@ assets/clause-map-header.tsv) with one line here pointing to it; clause_map_chec
 |---|---|---|---|---|
 
 Paste the summary line of each command: `check_shape.py <this file>`;
-`typeset_spine.sh -p <main.tex> <this file>`;
+`typeset_spine.sh -p <main.tex> <this file>`; routes L, LS:
 `clause_map_check.py --map <this file> --spine SPINE.md --labels-from <this file> --used-names <used.txt>`.

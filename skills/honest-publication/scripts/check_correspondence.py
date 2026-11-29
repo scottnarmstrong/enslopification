@@ -13,16 +13,29 @@ Columns (found by header, case-insensitive; override with --col-*):
   names     Lean declarations, separated by --sep (default ";"); a name may carry a tag in
             parentheses, e.g. "Foo.bar (Mathlib)": tags listed in --external-tags are external
             declarations, counted but not looked up; an entry wholly in parentheses is a note
-  relation  one of --relations (default DIRECT,WEAKENING,COMPOSITION,CITED,NONE)
+  relation  one of --relations (default DIRECT,WEAKENING,COMPOSITION,CITED,SHARPER,NONE)
   where     file:line or file:start-end entries at the pinned commit, separated by --sep
+  support   optional (required by --require-support): the support of the claim, one of lean (proved by
+            the listed declarations), audited (proved on paper only, audited; no declaration) or both
+            (a formal part and an audited part, e.g. a SHARPER row)
+  chain     optional: the status of the listed declarations, one of on-chain, paper-only, dead (the
+            decl_status of closure.py); it applies only to rows that name a declaration
 Other columns (e.g. notes, with the bibliography key of a standard result) are ignored. Several
-rows may share a label (one row per part of a statement). The relation words are defined in
-references/correspondence-and-statement.md of the honest-publication skill.
+rows may share a label (one row per part of a statement). The relation words and the chain
+statuses are defined in references/correspondence-and-statement.md of the honest-publication
+skill. An association with a declaration is not an equivalence: the header of the table says so.
 
 A names cell "-" or an em dash means no declaration. A where entry may be a GitHub link
-(.../blob/<commit>/<path>#L10-L20) or a module name with a line (YM.Gauge.Colors:52, read as
-YM/Gauge/Colors.lean). Rows whose relation is in --text-relations (default NONE) point into the
+(.../blob/<commit>/<path>#L10-L20) or a module name with a line (Pkg.Sub.Mod:52, read as
+Pkg/Sub/Mod.lean). Rows whose relation is in --text-relations (default NONE) point into the
 TeX and are not looked up in the Lean repository.
+
+The support column records what backs the claim, the chain column what the listed declarations are; never
+use one for the other. The relation column is checked for membership in the allowed set and for the declarations it
+requires, never for being the RIGHT relation: whether an item is exact, a specialization, an
+ingredient or sharper on the page is a judgment of a reader of the two texts, and this script
+cannot make it. The chain column, when present, is checked against the graph (see CHAIN-*
+below); the script does not check that the graph was built at the table's pin.
 
 Checks (each failure is printed with a tag; any failure gives exit 1):
   NOT-IN-GRAPH / UNUSED  every Lean name exists in the graph table and has used = 1 there (it is in
@@ -40,6 +53,22 @@ Checks (each failure is printed with a tag; any failure gives exit 1):
                          commit and each cited line is within it (uses git)
   STALE-LOCATION         with --check-graph-locations: each name's path and line in the graph lie in
                          one of the row's where entries (re-pin when either side changes)
+  BAD-CHAIN              with a chain column: the status is not in --chain-allowed (default
+                         on-chain,paper-only,dead; a published table passes on-chain,paper-only)
+  CHAIN-MISMATCH         with a chain column: a row without a declaration has no chain value; on-chain
+                         needs every project declaration in the closure; paper-only and dead need at
+                         least one declaration in the graph, none in the closure, and, when the graph has
+                         the decl_status table, that status for each (such rows are not reported as UNUSED)
+  UNPROVED               a listed declaration has unproved = 1 in decl_status (it reaches sorry or a project
+                         axiom: reachability from a paper-facing root is not proof)
+  CHAIN-UNVERIFIABLE     a paper-only row when the graph has no decl_status table (paper-only and dead
+                         cannot be told apart: run closure.py --paper-roots-file)
+  BAD-SUPPORT / SUPPORT-MISMATCH
+                         with a support column: the value is lean, audited or both (an empty value is
+                         allowed only on a NONE row); lean and both name a declaration, audited names none,
+                         SHARPER has support both; a lean or both row whose chain is paper-only or dead fails;
+                         --require-support also fails a table without the column and a row without a value
+                         (a NONE row is audited)
 
 Graph database: SQLite, table --table (default nodes) with columns --name-col (name), --used-col
 (used), and for --check-graph-locations --path-col (path) and --line-col (line). A name may occur in
@@ -58,7 +87,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_RELATIONS = "DIRECT,WEAKENING,COMPOSITION,CITED,NONE"
+DEFAULT_RELATIONS = "DIRECT,WEAKENING,COMPOSITION,CITED,SHARPER,NONE"
+CHAIN_STATUSES = ("on-chain", "paper-only", "dead")
+SUPPORTS = ("lean", "audited", "both")
 DEFAULT_ENVS = ["theorem", "proposition", "lemma", "corollary", "definition"]
 DISPLAY_ENVS = ["equation", "align", "gather", "multline", "flalign", "eqnarray", "alignat"]
 COL_ALIASES = {
@@ -69,6 +100,8 @@ COL_ALIASES = {
     "relation": ["relation"],
     "where": ["file:line", "lean file:line", "lean module:line", "module:line", "where", "location", "locations",
               "file_line", "lines"],
+    "chain": ["chain", "chain status"],
+    "support": ["support", "claim support"],
 }
 PLACEHOLDERS = {"-", "\u2013", "\u2014", "n/a", "none", "\u2205"}
 COMMENT = re.compile(r"(?<!\\)%.*")
@@ -157,7 +190,7 @@ def parse_where(cell, sep):
         b = int(m.group(3)) if m.group(3) else a
         path = m.group(1)[2:] if m.group(1).startswith("./") else m.group(1)
         if re.fullmatch(r"[A-Z][\w']*(\.[A-Z][\w']*)*", path):
-            path = path.replace(".", "/") + ".lean"  # a module name such as YM.Gauge.Colors
+            path = path.replace(".", "/") + ".lean"  # a module name such as Pkg.Sub.Mod
         out.append((path, a, b, link_commit))
     return out
 
@@ -243,9 +276,9 @@ def main():
     ap = argparse.ArgumentParser(
         description="Check a correspondence table (statement labels <-> Lean declarations) against a compiled "
                     "dependency graph (SQLite), the TeX labels and the pinned Lean commit.",
-        epilog="Example (with the Yang-Mills pin):\n"
+        epilog="Example:\n"
                "  check_correspondence.py correspondence.tsv --db graph.sqlite --tex manuscript/ \\\n"
-               "      --commit 3456e5e --lean-repo ../OpenAI-YM-20261028",
+               "      --commit 0a1b2c3 --lean-repo path/to/lean-source --chain-allowed on-chain,paper-only --tally",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("tsv", metavar="TABLE.tsv", help="correspondence table (TSV)")
     ap.add_argument("--db", default=os.environ.get("ENSLOP_GRAPH_DB"),
@@ -261,8 +294,16 @@ def main():
     ap.add_argument("--displays", action="store_true", help="also require labelled displays in the table")
     ap.add_argument("--exclude-label", metavar="REGEX", help="TeX labels matching REGEX need no row")
     ap.add_argument("--relations", default=DEFAULT_RELATIONS, help=f"allowed relations (default {DEFAULT_RELATIONS})")
-    ap.add_argument("--needs-names", default="DIRECT,WEAKENING,COMPOSITION,CITED",
-                    help="relations whose rows must name a declaration (default DIRECT,WEAKENING,COMPOSITION,CITED)")
+    ap.add_argument("--needs-names", default="DIRECT,WEAKENING,COMPOSITION,CITED,SHARPER",
+                    help="relations whose rows must name a declaration "
+                         "(default DIRECT,WEAKENING,COMPOSITION,CITED,SHARPER)")
+    ap.add_argument("--chain-allowed", default=",".join(CHAIN_STATUSES),
+                    help="allowed values of the chain column (default %(default)s; a published table: "
+                         "on-chain,paper-only)")
+    ap.add_argument("--require-support", action="store_true",
+                    help="fail a table without a support column (routes LS: every claim has lean, audited or both)")
+    ap.add_argument("--tally", action="store_true",
+                    help="also print the count of rows per relation, per chain status and per support")
     ap.add_argument("--text-relations", default="NONE",
                     help="relations whose where entries point into the TeX, not the Lean (default NONE); "
                          "they are skipped by --lean-repo")
@@ -288,6 +329,7 @@ def main():
     relations = {r.strip().upper() for r in args.relations.split(",") if r.strip()}
     needs_names = {r.strip().upper() for r in args.needs_names.split(",") if r.strip()}
     text_relations = {r.strip().upper() for r in args.text_relations.split(",") if r.strip()}
+    chain_allowed = {c.strip().lower() for c in args.chain_allowed.split(",") if c.strip()}
     external_tags = {t.strip().lower() for t in args.external_tags.split(",") if t.strip()}
     try:
         exclude = re.compile(args.exclude_label) if args.exclude_label else None
@@ -328,10 +370,45 @@ def main():
 
     all_names, all_external, table_labels, row_names = set(), set(), {}, []
     references = 0
+    has_chain = cols.get("chain") is not None
+    has_support = cols.get("support") is not None
+    if args.require_support and not has_support:
+        fail("NO-SUPPORT the table has no support column (lean, audited or both for every claim)")
+    chain_rows, tally_rel, tally_chain, tally_support = [], {}, {}, {}
     for lineno, cells in rows:
         label = cell(cells, "label")
         relation = cell(cells, "relation").upper()
         names, external, _ = split_names(cell(cells, "names"), args.sep, external_tags)
+        tally_rel[relation or "(empty)"] = tally_rel.get(relation or "(empty)", 0) + 1
+        if has_support:
+            support = cell(cells, "support").strip().lower()
+            support = "" if support in PLACEHOLDERS else support
+            tally_support[support or "(empty)"] = tally_support.get(support or "(empty)", 0) + 1
+            if support and support not in SUPPORTS:
+                fail(f"BAD-SUPPORT {support!r} for {label} (line {lineno}); allowed: {', '.join(SUPPORTS)}")
+            elif not support and (relation != "NONE" or args.require_support):
+                fail(f"BAD-SUPPORT (empty) for {label} (line {lineno}): "
+                     + ("every row needs a support value with --require-support (a NONE row is audited)"
+                        if args.require_support else "only a NONE row may leave it empty"))
+            elif support in ("lean", "both") and not (names or external):
+                fail(f"SUPPORT-MISMATCH {label} (line {lineno}) has support {support} but lists no declaration")
+            elif support == "audited" and (names or external):
+                fail(f"SUPPORT-MISMATCH {label} (line {lineno}) is audited but lists a declaration "
+                     f"(support both, if a formal part exists)")
+            if relation == "SHARPER" and support != "both":
+                fail(f"SUPPORT-MISMATCH {label} (line {lineno}) is SHARPER but its support is "
+                     f"{support or '(empty)'}, not both")
+        if has_chain:
+            chain = cell(cells, "chain").strip().lower()
+            chain = "" if chain in PLACEHOLDERS else chain
+            tally_chain[chain or "(empty)"] = tally_chain.get(chain or "(empty)", 0) + 1
+            if (chain or names or external) and chain not in chain_allowed:
+                fail(f"BAD-CHAIN {chain or '(empty)'!r} for {label} (line {lineno}); allowed: "
+                     f"{', '.join(sorted(chain_allowed))}")
+            if has_support and support in ("lean", "both") and chain in ("paper-only", "dead"):
+                fail(f"SUPPORT-MISMATCH {label} (line {lineno}) has support {support} but its chain is {chain}: "
+                     f"lean and both need declarations on the chain of the main theorem")
+            chain_rows.append((lineno, label, chain, names, external))
         where = parse_where(cell(cells, "where"), args.sep) if cols.get("where") is not None else []
         if not label:
             fail(f"NO-LABEL line {lineno}")
@@ -352,9 +429,46 @@ def main():
     for lineno, label, names, _ in row_names:
         for n in names:
             first_use.setdefault(n, (label, lineno))
+    decl_status, unproved = None, set()  # closure.py --paper-roots-file writes it; without it paper-only, dead look alike
+    if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='decl_status'").fetchone():
+        has_unproved = any(r[1] == "unproved" for r in con.execute("PRAGMA table_info(decl_status)"))
+        ds_rows = con.execute("SELECT name, status, " + ("unproved" if has_unproved else "0") + " FROM decl_status").fetchall()
+        decl_status = {n: st for n, st, _ in ds_rows}
+        unproved = {n for n, _, u in ds_rows if u}
+    for n in sorted(all_names & unproved):
+        fail(f"UNPROVED {n} ({first_use[n][0]}, line {first_use[n][1]}): reaches sorry or a project axiom "
+             f"(decl_status.unproved); a row cannot cite it as proved")
+    dead_ok = set(unused)  # unused names are reported unless every row naming them is a paper-only or dead row
+    for lineno, label, chain, names, external in chain_rows:
+        if chain not in ("dead", "paper-only"):
+            dead_ok -= set(names)
+        if not chain:
+            continue
+        if not (names or external):  # the chain describes declarations: a row without one has none
+            fail(f"CHAIN-MISMATCH {label} (line {lineno}) is {chain} but lists no declaration")
+            continue
+        outside = [n for n in names if n in found and not found[n]]
+        inside = [n for n in names if found.get(n)]
+        if chain == "on-chain":
+            if outside:
+                fail(f"CHAIN-MISMATCH {label} (line {lineno}) is on-chain but lists a declaration outside the closure")
+        elif not outside:
+            fail(f"CHAIN-MISMATCH {label} (line {lineno}) is {chain} but lists no declaration outside the closure")
+        elif inside:
+            fail(f"CHAIN-MISMATCH {label} (line {lineno}) is {chain} but lists a declaration in the closure")
+        elif decl_status is not None:
+            for n in outside:
+                if decl_status.get(n) != chain:
+                    fail(f"CHAIN-MISMATCH {label} (line {lineno}) is {chain} but decl_status gives "
+                         f"{decl_status.get(n, '(none)')} for {n}")
+        elif chain == "paper-only":
+            fail(f"CHAIN-UNVERIFIABLE {label} (line {lineno}): paper-only needs the decl_status table "
+                 f"(closure.py --paper-roots-file)")
     for n in missing:
         fail(f"NOT-IN-GRAPH {n} ({first_use[n][0]}, line {first_use[n][1]})")
     for n in unused:
+        if has_chain and n in dead_ok:
+            continue
         fail(f"UNUSED {n} ({first_use[n][0]}, line {first_use[n][1]}): not in the closure (used != {args.used_value})")
 
     # graph locations
@@ -436,6 +550,12 @@ def main():
     if len(failures) > args.max_print:
         print(f"... and {len(failures) - args.max_print} more")
     bad_names = len(missing) + len(unused)
+    if args.tally:
+        print("relations: " + ", ".join(f"{k} {v}" for k, v in sorted(tally_rel.items())))
+        if has_chain:
+            print("chain: " + ", ".join(f"{k} {v}" for k, v in sorted(tally_chain.items())))
+        if has_support:
+            print("support: " + ", ".join(f"{k} {v}" for k, v in sorted(tally_support.items())))
     parts = [f"{len(rows)} rows, {references} name references ({len(all_names)} distinct project names, "
              f"{len(all_external)} external)"]
     parts.append(f"all {len(all_names)} in the closure" if not bad_names else

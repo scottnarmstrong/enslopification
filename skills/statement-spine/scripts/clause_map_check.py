@@ -5,6 +5,7 @@ Usage:
   clause_map_check.py --map CLAUSE-MAP.md --spine SPINE.md --labels-from SPINE-NATURAL.md part1/*.tex
   clause_map_check.py --map clause-map.tsv --clauses clause-ids.txt --labels-from main.tex
   clause_map_check.py --rows-only --map CLAUSE-MAP.tsv
+  clause_map_check.py --rows-only --manifest --map spine/GROUPS.tsv --id-col '^group' --dest-col '^file'
 
 The clause map is one or more tables, in Markdown (rows "| a | b | c |") or TSV with a header
 row. A table counts as a clause map when its header has a clause-id column (header matching
@@ -35,10 +36,17 @@ Problems reported (one per line: KIND, item, where):
 --rows-only checks only that the map has at least one row whose clause cell holds an id (a template
 placeholder such as <ID> does not count), and says where the map must be when it has none; it needs
 neither --clauses nor --spine. Rollout configs run it before every review that reads the map.
+--manifest (route S; combines with --rows-only or the full check): every --map file is also read as the group
+manifest GROUPS.tsv (header group, version, file, sha256, audit, verdict). Each row must name an existing file
+(relative to the TSV's directory) whose SHA-256 equals the sha256 column, an existing audit file, and a verdict of
+FREEZE or FREEZE WITH REPAIRS; any other row is printed as BAD-MANIFEST-ROW with the group and the reason, exit 1.
+It checks the files and the hash, not that the audit says what the verdict column says.
 Exit status: 0 no problem, 1 problems (with --rows-only: no row), 2 usage or input error.
 """
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
 
@@ -50,7 +58,8 @@ WHERE = ("The clause map must be in one of two places: a TSV file with the heade
          "assets/clause-map-header.tsv (spine/CLAUSE-MAP.tsv of the working tree), or the table of section 6 "
          "(\"Clause map\") of the natural spine SPINE-NATURAL.md, with the columns clause and destination. Fill "
          "one of them with a row per clause id of SPINE.md, and point --map (in a rollout config, the variable "
-         "clause_map) at the file that holds the rows.")
+         "clause_map) at the file that holds the rows. On route S the rows are those of spine/GROUPS.tsv, one per "
+         "approved group file.")
 WRAP = re.compile(r"\\(?:c?ref|Cref|eqref|autoref)\{([^{}]*)\}")
 
 
@@ -188,6 +197,50 @@ def frozen_ids(args):
     return out
 
 
+VERDICTS = ("FREEZE", "FREEZE WITH REPAIRS")
+
+
+def manifest_problems(path):
+    """Problems of one GROUPS.tsv: a list of (group, reason). Paths are relative to the TSV's directory."""
+    base = os.path.dirname(os.path.abspath(path))
+    lines = [ln.rstrip("\n").split("\t") for ln in read_text(path).splitlines()
+             if ln.strip() and not ln.lstrip().startswith("#")]
+    if not lines:
+        return [("-", "empty manifest")]
+    header = [h.strip().lower() for h in lines[0]]
+    miss = [c for c in ("group", "file", "sha256", "audit", "verdict") if c not in header]
+    if miss:
+        return [("-", f"header lacks column(s) {', '.join(miss)}")]
+    out = []
+    for cells in lines[1:]:
+        row = {h: (cells[k].strip() if k < len(cells) else "") for k, h in enumerate(header)}
+        g, why = row["group"] or "?", []
+        f = os.path.join(base, row["file"])
+        if not row["file"] or not os.path.isfile(f):
+            why.append(f"file {row['file'] or '(blank)'} does not exist")
+        elif hashlib.sha256(open(f, "rb").read()).hexdigest() != row["sha256"].lower():
+            why.append(f"sha256 of {row['file']} differs from the column")
+        if not row["audit"] or not os.path.isfile(os.path.join(base, row["audit"])):
+            why.append(f"audit file {row['audit'] or '(blank)'} does not exist")
+        if " ".join(row["verdict"].upper().split()) not in VERDICTS:
+            why.append(f"verdict {row['verdict'] or '(blank)'!r} is not FREEZE or FREEZE WITH REPAIRS")
+        out += [(g, w) for w in why]
+    return out
+
+
+def check_manifests(args):
+    bad = []
+    for m in args.map:
+        try:
+            bad += [(m, g, w) for g, w in manifest_problems(m)]
+        except OSError as exc:
+            print(f"clause_map_check: input error: {exc}", file=sys.stderr)
+            return None
+    for m, g, w in bad:
+        print(f"BAD-MANIFEST-ROW\t{g}\t{m}: {w}")
+    return bad
+
+
 def rows_only(args):
     """--rows-only: exit 1 unless the map files hold at least one row with a real clause id."""
     rows, used, ignored = [], 0, 0
@@ -202,11 +255,15 @@ def rows_only(args):
         return 2
     data = [r for r in rows if any(not PLACEHOLDER.fullmatch(i) for i in r["ids"])]
     files = ", ".join(args.map)
+    bad = check_manifests(args) if args.manifest else []
+    if bad is None:
+        return 2
     if not data:
         print(f"NO ROWS\t{files}: no clause-map row with a clause id. {WHERE}")
     print(f"clause map: {len(data)} row(s) with a clause id in {used} table(s) of {files} "
-          f"({ignored} other table(s) ignored) -> {'ok' if data else 'NO ROWS'}")
-    return 0 if data else 1
+          f"({ignored} other table(s) ignored) -> {'ok' if data else 'NO ROWS'}"
+          + (f"; manifest: {len(bad)} bad row problem(s)" if args.manifest else ""))
+    return 0 if data and not bad else 1
 
 
 def main():
@@ -245,6 +302,9 @@ See the module docstring for the table format.""",
     ap.add_argument("--rows-only", action="store_true",
                     help="only check that the map has a row with a clause id (placeholders such as <ID> do not "
                          "count); exit 1 if it has none")
+    ap.add_argument("--manifest", action="store_true",
+                    help="route S: also read every --map file as GROUPS.tsv and check each row's file, sha256, "
+                         "audit file and verdict (FREEZE or FREEZE WITH REPAIRS)")
     args = ap.parse_args()
     if args.rows_only:
         return rows_only(args)
@@ -275,7 +335,12 @@ See the module docstring for the table format.""",
         print("clause_map_check: input error: no clause-map rows found (check the column headers)", file=sys.stderr)
         return 2
 
-    problems = []
+    problems, bad_manifest = [], 0
+    if args.manifest:
+        bad = check_manifests(args)
+        if bad is None:
+            return 2
+        bad_manifest = len(bad)
     frozen_set = set(frozen)
     by_id = {}
     for row in rows:
@@ -312,7 +377,7 @@ See the module docstring for the table format.""",
         for p in problems:
             print("\t".join(p))
         print(summary)
-    return 1 if problems else 0
+    return 1 if problems or bad_manifest else 0
 
 
 if __name__ == "__main__":

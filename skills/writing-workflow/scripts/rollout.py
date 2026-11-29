@@ -32,6 +32,7 @@ violation, failed check); 2 config or template error.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import glob
 import hashlib
 import importlib.util
@@ -62,6 +63,7 @@ def _load(name: str):
 
 agent_cli = _load("agent_cli")
 make_packet = _load("make_packet")
+verify_packet = _load("verify_packet")
 TemplateError = agent_cli.TemplateError
 Result = agent_cli.Result
 
@@ -670,12 +672,13 @@ class Rollout:
             self.log(key, stage, "INBOX.md changed while the stage ran; not archived (check it by hand)")
 
     @staticmethod
-    def report_valid(report: Path, min_chars: int, require: str | None) -> bool:
+    def report_valid(report: Path, profile: dict, min_chars: int, require: str | None) -> bool:
+        """A cached report must pass the rules a fresh one passes (agent_cli.accept_report), closing block included."""
         try:
             text = report.read_text(encoding="utf-8")
         except OSError:
             return False
-        return len(text.strip()) >= max(1, min_chars) and (not require or re.search(require, text, re.M) is not None)
+        return agent_cli.accept_report(profile, text, min_chars, require)[1] is None
 
     @staticmethod
     def write_done(sdir: Path, data: dict) -> None:
@@ -696,7 +699,7 @@ class Rollout:
         sdir.mkdir(parents=True, exist_ok=True)
         get = self.lookup(key, idx)
         where = f"{key}/{name}"
-        expect = [sdir / e for e in self.render_list(st.get("expect"), get, f"{where} expect")]
+        expect = [sdir / e for e in self.render_list(st.get("expect"), get, f"{where} expect") if e.strip()]
         prof = self.profiles[profile]
         report = sdir / f"{name}.md" if prof.get("stdout") == "report" else None
         job = agent_cli.Job(profile=prof, prompt_file=sdir / "prompt.md",
@@ -755,7 +758,14 @@ class Rollout:
     def freeze_packet(self, key: str, idx: int, get: Callable[[str], Any]) -> Path:
         st = self.stages[idx]
         pdir = self.workdir / key / st["name"] / "packet"
-        if (pdir / "manifest.json").exists():
+        if (pdir / "manifest.json").exists():          # a resumed stage: the packet and its sources must be unchanged
+            skip = agent_cli.DEFAULT_PROTECT_EXCLUDE + list(self.cfg.get("protect_exclude", []))
+            stale = [p for p in verify_packet.verify(pdir, sources=True)
+                     if not any(fnmatch.fnmatch(os.path.basename(p.split(None, 1)[1].split(" <- ")[0]), pat) for pat in skip)]
+            if stale:
+                raise make_packet.PacketError(
+                    f"stage {st['name']} resumes with a packet whose files or sources changed since it was frozen "
+                    f"({stale[0]}; {len(stale)} in all): the evidence is stale; rerun the stage under a new name")
             return pdir
         entries = st.get("packet") or ["proposal={{prev_dir}}"]
         specs = []
@@ -828,7 +838,14 @@ class Rollout:
                                 protect_exclude=agent_cli.DEFAULT_PROTECT_EXCLUDE
                                 + list(self.cfg.get("protect_exclude", [])),
                                 env=self.job_env(key, st, j.name, sdir, [], report), name=f"{key}/{st['name']}/{j.name}")
-            if not agent_cli.pending(job) and self.report_valid(report, need, j.require):
+            if not agent_cli.pending(job) and self.report_valid(report, prof, need, j.require):
+                text, _ = self.render_prompt(j.prompt, get, f"{key}/{st['name']}/{j.name}")
+                old = job.prompt_file.read_text(encoding="utf-8") if job.prompt_file.exists() else text
+                if old != text:                         # the report answered another prompt: stale
+                    results[j.name] = Result("failed", message="its prompt differs from the one this report answered; "
+                                                               "rerun the stage under a new name")
+                    self.log(key, st["name"], f"{j.name} STALE report: the prompt changed since it was written")
+                    return
                 results[j.name] = Result("ok", message="kept")
                 self.log(key, st["name"], f"{j.name} kept (valid report exists)")
                 return

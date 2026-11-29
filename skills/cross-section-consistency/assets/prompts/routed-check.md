@@ -39,8 +39,10 @@ cycle: say which) or CONFIRMED (a genuine logical loop: say which statement must
 **Report, in this order** (sources first, so that a refused command shows at once):
 - "Sources consulted:" and, in so many words, whether you could query the dependency database. If a command was
   refused, say so: your verdicts then rest on the text alone.
-- A table: id | site (file:line, quoted) | cited label | verdict | used vs said | exact repair | side (citing,
-  cited, both) | substantive or local.
+- A table with one row for every citation id of your rows (the C-number in the first column of the by-pair file; the
+  same label cited ten times is ten rows, and a row that names only a label does not count): id | site (file:line,
+  quoted) | cited label | verdict (MATCH or MISMATCH, on the same row) | used vs said | exact repair | side (citing,
+  cited, both) | substantive or local. A tool such as check_coverage.py will list every id without a verdict row.
 - Cycles: id | CLEARED or CONFIRMED | reason.
 - Counts: rows checked, MATCH, MISMATCH (substantive, local), cycles cleared and confirmed.
 - What this check does not establish.

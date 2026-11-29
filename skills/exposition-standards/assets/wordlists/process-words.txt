@@ -10,7 +10,9 @@
 (?i)\bformali[sz](?:e|es|ed|ing|ation|ations)\b
 (?i)\bproof assistants?\b
 (?i)\bkernel[- ]checked\b
-\b(?:Claude|Codex|ChatGPT|GPT(?:-\d[\w.]*)?|Opus|Sonnet|Haiku|Fable|Gemini|LLMs?)\b
+# Names of models and agent products are project data: list those of the process record in a project
+# file (--patterns process-words=models.txt) so that they never reach the paper.
+\b(?:LLMs?|chatbots?)\b
 (?i)\bAI (?:agents?|models?|systems?)\b
 (?i)\b(?:packets?|pipelines?|tickets?|work items?|prompts?|verdicts?)\b
 (?i)\borchestrat[a-z]*\b

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one agent job through a command-line agent (the Codex CLI, Claude Code, or any CLI that reads a prompt).
+"""Run one agent job through a command-line agent (any command-line agent that reads a prompt and exits).
 
 This is the shared agent layer of the enslopification skills: rollout.py imports it, and it runs single jobs from
 the command line. A job sends a rendered prompt to an agent *profile*, waits, retries once on failure, stops
@@ -7,7 +7,11 @@ without retrying when the output carries a quota or rate-limit message, and chec
 
   report mode (profile "stdout": "report")  the agent prints its deliverable; stdout is saved as the report, so a
                                             read-only reviewer never needs write permission; the report must have
-                                            at least min_chars characters and, if required, a line matching a regex
+                                            at least min_chars characters and, if required, a line matching a regex;
+                                            optional profile fields: report_start (a regex; text before its first
+                                            match, interim progress, is cut, none = rejected) and require_last_block
+                                            (regexes that must each match in the last block, the text after the
+                                            last blank line: a verdict line and a coverage line)
   log mode    (profile "stdout": "log")     the agent writes files; stdout is a log; expected files must exist
 
 Optional protect paths are hashed before and after the job; any change fails the job loudly, without a retry.
@@ -45,7 +49,8 @@ DEFAULT_FAIL_PATTERNS = ["usage limit", "rate limit", "rate_limit", "quota excee
                          "you've hit your"]
 DEFAULT_PROTECT_EXCLUDE = [".git", ".lake", "__pycache__"]
 PROFILE_FIELDS = {"argv", "model", "effort", "family", "stdin", "stdout", "timeout_s", "retries", "fail_patterns",
-                  "fail_scan_chars", "fail_max_chars", "min_chars", "env", "vars", "strip_lines", "extends", "description"}
+                  "fail_scan_chars", "fail_max_chars", "min_chars", "env", "vars", "strip_lines", "extends", "description",
+                  "report_start", "require_last_block"}
 HASH_LIMIT = 64 * 1024 * 1024        # larger protected files are fingerprinted by size and mtime only
 WRAPPER = '"$@"; rc=$?; echo "$rc" > "$ENSLOP_EXIT_FILE"; exit "$rc"'
 POLL_S = 5
@@ -180,7 +185,9 @@ def _validate_profile(name: str, p: dict) -> None:
     for key in ("timeout_s", "retries", "min_chars", "fail_scan_chars", "fail_max_chars"):
         if key in p and (not isinstance(p[key], int) or p[key] < 0):
             raise TemplateError(f"profile {name!r}: {key} must be a non-negative integer")
-    for key in ("fail_patterns", "strip_lines"):
+    if "report_start" in p and not isinstance(p["report_start"], str):
+        raise TemplateError(f"profile {name!r}: report_start must be a regex string")
+    for key in ("fail_patterns", "strip_lines", "require_last_block"):
         if key in p and (not isinstance(p[key], list) or not all(isinstance(x, str) for x in p[key])):
             raise TemplateError(f"profile {name!r}: {key} must be a list of strings")
     for key in ("env", "vars"):
@@ -440,6 +447,28 @@ def _finish(job: Job, timed_out: bool) -> int | None:
     return rc
 
 
+def accept_report(p: dict, text: str, min_chars: int | None = None, require: str | None = None) -> tuple[str, str | None]:
+    """The acceptance rules of a report, one place for a fresh report and a cached one (rollout.py re-applies them to
+    a report kept from an earlier run). Return (the report with interim text cut, the problem or None)."""
+    strip = [re.compile(s) for s in p.get("strip_lines", [])]
+    if strip:
+        text = "".join(line for line in text.splitlines(keepends=True) if not any(r.search(line) for r in strip))
+    start = p.get("report_start")
+    if start:                                   # interim progress text before the report is cut
+        m = re.search(start, text, re.MULTILINE)
+        text = text[m.start():] if m else ""
+    need = max(1, min_chars if min_chars is not None else p.get("min_chars", 0))
+    block = re.split(r"\n\s*\n", text.strip())[-1] if text.strip() else ""
+    missing_last = [r for r in p.get("require_last_block", []) if not re.search(r, block, re.MULTILINE)]
+    if len(text.strip()) < need:
+        return text, f"report has {len(text.strip())} characters, at least {need} required"
+    if missing_last:
+        return text, f"the last block of the report has no line matching {missing_last[0]!r}"
+    if require and not re.search(require, text, re.MULTILINE):
+        return text, f"report has no line matching {require!r}"
+    return text, None
+
+
 def _evaluate(job: Job, rc: int | None, timed_out: bool, before: dict[str, str] | None) -> Result:
     p = job.profile
     if job.protect:
@@ -473,15 +502,7 @@ def _evaluate(job: Job, rc: int | None, timed_out: bool, before: dict[str, str] 
             text = job.partial.read_text(encoding="utf-8", errors="replace")
         except OSError:
             text = ""
-        strip = [re.compile(s) for s in p.get("strip_lines", [])]
-        if strip:
-            text = "".join(line for line in text.splitlines(keepends=True) if not any(r.search(line) for r in strip))
-        need = max(1, job.min_chars if job.min_chars is not None else p.get("min_chars", 0))
-        problem = None
-        if len(text.strip()) < need:
-            problem = f"report has {len(text.strip())} characters, at least {need} required"
-        elif job.require and not re.search(job.require, text, re.MULTILINE):
-            problem = f"report has no line matching {job.require!r}"
+        text, problem = accept_report(p, text, job.min_chars, job.require)
         if problem:
             if job.partial.exists():
                 os.replace(job.partial, job.report.with_name(job.report.name + ".rejected"))
@@ -595,7 +616,10 @@ def preflight(profile: dict, cwd: Path, reads: list[Path], runs: list[str], writ
         steps.append(f"WRITE W1 {target}")
     prompt_file = out_dir / f"preflight-{nonce}.prompt.md"
     prompt_file.write_text(PREFLIGHT_INTRO + "\n".join(steps) + "\n", encoding="utf-8")
-    prof = dict(profile, stdout="report", min_chars=0, retries=0)
+    # The probe tests permissions only: the profile's report-format rules (report_start, require_last_block,
+    # strip_lines) belong to real reports and would reject or cut the probe's own output.
+    prof = {k: v for k, v in profile.items() if k not in ("report_start", "require_last_block", "strip_lines")}
+    prof.update(stdout="report", min_chars=0, retries=0)
     job = Job(profile=prof, prompt_file=prompt_file, cwd=cwd, log=out_dir / f"preflight-{nonce}.log",
               report=out_dir / f"preflight-{nonce}.out.md", variables=variables or {}, name="preflight")
     res = run_job(job)
@@ -661,7 +685,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--require", help="regex a report must match, e.g. '(?im)^\\W*verdict'")
     ap.add_argument("--protect", action="append", default=[], help="path hashed before and after (repeat)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and write the prompt; run nothing")
-    ap.add_argument("--preflight", action="store_true", help="test the profile's permissions instead of a job")
+    ap.add_argument("--preflight", action="store_true",
+                    help="test the profile's permissions (read, run, write) instead of a job; report-format rules "
+                         "are not applied (paths, prompts and logs: preflight.py)")
     ap.add_argument("--read", action="append", default=[], help="preflight: a file the agent must be able to read")
     ap.add_argument("--run", action="append", default=[], help="preflight: a command the agent must be able to run")
     ap.add_argument("--write-test", choices=["denied", "allowed", "skip"],

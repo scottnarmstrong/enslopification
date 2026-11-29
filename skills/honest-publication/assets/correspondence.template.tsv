@@ -1,10 +1,11 @@
 # commit: {{full commit hash of the formal source}}
 # repository: {{URL of the formal source}}
 # graph: {{how the closure was computed, e.g. compiled graph, roots, date}}
-# relations: DIRECT, WEAKENING, COMPOSITION, CITED or NONE, in exactly the sense of the relations table in honest-publication/references/correspondence-and-statement.md; a standard result from the literature keeps its Lean declarations, with its bibliography key under notes
-label	kind	Lean declarations used=1	relation	file:line	notes
-thm:main	theorem	Some.mainTheorem	DIRECT	Main.lean:12-30	
-def:object	definition	Some.Object; Some.Object.norm	COMPOSITION	Objects.lean:40; Objects.lean:58	
-lem:bound	lemma	Some.bound_of_step; Real.exp_le_exp (Mathlib)	WEAKENING	Steps.lean:211	
-lem:contraction	lemma	Some.contraction_fixed_point	DIRECT	Steps.lean:95	standard result (contraction mapping theorem), bibliography key Key1970
-rem:heuristic	remark	-	NONE	section-3.tex:88	
+# association: association is not equivalence; a row associates an item of the text with declarations and claims no more. The relation says how they differ: DIRECT (exact), WEAKENING (the item is a specialization), COMPOSITION or CITED (the declarations are ingredients), SHARPER (the page states more than the declarations), NONE (no counterpart). Route LS only: the support column says what backs the claim (lean: the listed declarations; audited: proved in the paper only, audited, no declaration; both: a formal part and an audited part); delete the column on route L. The chain column says what the listed declarations are: on-chain (in the closure of the main theorem), paper-only (reached only from the paper-facing roots) or dead (used by nothing); it is blank on a row with no declaration. Definitions: honest-publication/references/correspondence-and-statement.md
+label	kind	Lean declarations used=1	relation	support	chain	file:line	notes
+thm:main	theorem	Some.mainTheorem	DIRECT	lean	on-chain	Main.lean:12-30
+def:object	definition	Some.Object; Some.Object.norm	COMPOSITION	lean	on-chain	Objects.lean:40; Objects.lean:58
+lem:bound	lemma	Some.bound_of_step; Real.exp_le_exp (Mathlib)	WEAKENING	lean	on-chain	Steps.lean:211
+lem:contraction	lemma	Some.contraction_fixed_point	DIRECT	lean	on-chain	Steps.lean:95	standard result (contraction mapping theorem), bibliography key Key1970
+lem:rate	lemma	Some.rate_of_step	SHARPER	both	on-chain	Steps.lean:140	the formal estimate has exponent 1/2; the sharper exponent is proved on paper and audited
+rem:heuristic	remark	-	NONE	audited	-	section-3.tex:88

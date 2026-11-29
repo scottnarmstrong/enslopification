@@ -117,8 +117,8 @@ def main():
     ap = argparse.ArgumentParser(
         description='Compare the closure (used = 1) with a usage record published by the authors.',
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog='example (the Yang-Mills release: 74,093 vs 74,115 declarations, 50 differences):\n'
-               '  compare_usage.py --db graph.sqlite --record verification/declaration-usage.tsv \\\n'
+        epilog='example (campaign A: 74,093 vs 74,115 declarations, 50 differences):\n'
+               '  compare_usage.py --db graph.sqlite --record usage-record.tsv \\\n'
                '      --column declaration --filter status=used,headline --out-dir cmp\n'
                'without a published record, the names written by ClosureCheck.lean (a cross-check, not a proof):\n'
                '  compare_usage.py --db graph.sqlite --record closure-check.txt --no-header --out-dir cmp')

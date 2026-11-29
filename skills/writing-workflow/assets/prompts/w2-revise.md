@@ -13,5 +13,5 @@ Write `response-{{stage}}.tsv` with the header `finding	decision	edit	check` and
 (report name and finding id), the decision (applied, or declined: the reason), the exact edit (old text, new text,
 located by quoted text, never by line number), and how you checked it. Never delete or rewrite a finding.
 
-Keep every label, the shape limits and the allowance of {{pages}} pages. Update standalone.pdf, correspondence.tsv,
+Keep every label, the shape limits and the allowance of {{pages}} pages. Update standalone.pdf, correspondence.tsv (routes L and LS only),
 NOTES.md (including the least certain sentence of the new version), REQUESTS.md and partI-edits.md.

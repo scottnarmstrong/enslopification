@@ -1,5 +1,5 @@
 # Lean names and Lean syntax. Add the development's namespaces on the command line with
-# --lean-namespace (for example YM and YangMills); they are not listed here.
+# --lean-namespace (for example the top-level namespaces of the package); they are not listed here.
 # Not listed on purpose: ":=" and the letters R, N, Z, C typed as Unicode blackboard symbols,
 # which ordinary mathematical TeX also uses. Add them for a project that never does.
 \bMathlib\.[A-Za-z_]
