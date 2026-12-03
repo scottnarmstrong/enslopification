@@ -144,6 +144,7 @@ the author, reviewers from a different model family, measured length, and an exa
 | [`writing-workflow`](skills/writing-workflow/) | writers propose and one editor integrates, through an assembler that copies the frozen text; frozen review packets; owner, mathematical, fresh-reader, prose-truth and delivery reviews; response tables; pilot sections; launch checks; the roll-out driver and the agent command-line layer |
 | [`cross-section-consistency`](skills/cross-section-consistency/) | sections or statement groups written in parallel: handoff contracts, routed inputs, one verdict per citation, repairs on both sides, a full final sweep |
 | [`referee-adjudication`](skills/referee-adjudication/) | every complete draft: a referee read by another family, an author-persona read of Part I, adjudication of every suggestion against the text and the authority, a diff audit of every revision, stopping rules, typography passes, editorial plans |
+| [`readable-rewrite`](skills/readable-rewrite/) | a correct paper that nobody wants to read (often the output of the other skills): the author's standing licenses, a rulebook from his own words, one strong writer per section who understands, plans and writes fresh, a pilot he critiques, then a parallel roll-out, integration and a check that the mathematics is unchanged |
 | [`honest-publication`](skills/honest-publication/) | the public repository, disclosure of AI authorship for each route, precise language for what was checked (kernel, statement comparison, audits, prose), status tables and markers, correspondence tables with each statement's support, provenance, what not to claim |
 
 Each skill is a folder whose `SKILL.md` both Claude Code and Codex read, with `references/` for detail, `scripts/`
@@ -161,6 +162,8 @@ enslopify (route, phases, decisions, budgets)
  ├─ 6 write:     writing-workflow ── cross-section-consistency
  ├─ 7 drafts:    referee-adjudication (referee, author-persona read, diff audits, typography)
  └─ 8 publish:   honest-publication
+
+ any correct draft that reads badly: readable-rewrite (licenses, rulebook, pilot, roll-out, check)
 ```
 
 Every skill cites the shared [lessons learned](skills/enslopify/references/lessons-learned.md) by ID: the concrete

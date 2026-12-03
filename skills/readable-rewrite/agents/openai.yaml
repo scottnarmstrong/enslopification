@@ -1,0 +1,4 @@
+interface:
+  display_name: "Readable Rewrite"
+  short_description: "Rewrite a correct but unreadable paper for human readers, section by section"
+  default_prompt: "Use $readable-rewrite to rewrite this paper for human readers: settle the author's licenses, write the rulebook, pilot one section, then roll out."
