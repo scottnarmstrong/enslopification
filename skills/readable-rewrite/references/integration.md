@@ -29,7 +29,9 @@ paper. Read TASTE.md first; it is the style authority.
 3. Compile. Fix every undefined reference and duplicate label: find where the label went in the new text, and restore
    it or update the citation.
 4. Check the author's global rules across the whole paper with grep, and fix every violation: [list, e.g. brackets
-   around the argument of the expectation; the standard names of objects; no constants boilerplate].
+   around the argument of the expectation; the standard names of objects; no constants boilerplate]. Run
+   `measure_taste.py --gate --list` on the document's sources, with the metrics, words and limits the rulebook adopts
+   (`--gate-on`, `--words`, `--max-defs-per-page`); fix every hit, or record in `INTEGRATION.md` why it stays.
 5. Read the transitions: the end of each section and the start of the next, and every place where one section
    describes another (overviews, proof ideas, roadmaps). Make them agree with the new text. Fix notation that two
    writers chose differently for the same object, following Part I.

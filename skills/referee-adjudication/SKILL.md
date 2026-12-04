@@ -20,10 +20,11 @@ more than the authority supports, and an audited argument is audited, never "ver
 
 ## When to use, and when not
 
-Use this skill once a draft has been through the section cycle and the cross-section rounds, when comments arrive,
-and before every release. Use instead: `writing-workflow` for the cycle of a section while it is written and for the
-driver; `cross-section-consistency` for citations between sections; `lean-statement-audit` for one statement
-against one declaration; `latex-math-writing` for prose style; `math-paper-campaign` for the final audit.
+Use this skill once a draft has been through the section cycle and the cross-section rounds, when comments arrive, and
+before every release. Use instead: `writing-workflow` for the cycle of a section while it is written and for the driver;
+`cross-section-consistency` for citations between sections; [errata-patch](../errata-patch/SKILL.md) for a
+formalization's findings against an approved draft; `lean-statement-audit` for one statement against one declaration;
+`latex-math-writing` for prose style; `math-paper-campaign` for the final audit.
 
 ## Procedure
 

@@ -67,9 +67,9 @@ test; `latex-math-writing` for the prose.
    is not equivalence** ([L32](../enslopify/references/lessons-learned.md#l32)). A published table's declarations
    are in the closure of the main theorem or, as `paper-only`, proved without `sorry`
    ([L5](../enslopify/references/lessons-learned.md#l5)). Run `check_correspondence.py` with the flags of the
-   [checklist](assets/prepublication-checklist.md) before every push; re-pin when either side changes; publish the
-   table before any text says it is published; keep the paper-facing declarations protected as roots in the formal
-   development. *Deliverable:* the table and the check's summary line
+   [checklist](assets/prepublication-checklist.md) before every push; re-pin when either side changes (a paper
+   formalized after it was written: [errata-patch](../errata-patch/SKILL.md)); keep the paper-facing declarations
+   protected as roots in the formal development. *Deliverable:* the table and the check's summary line
    ([correspondence and statement](references/correspondence-and-statement.md)).
 8. **Sort third parties' claims** (routes L, LS): each is on the chain, off the chain (proved, used by nothing) or
    their own deduction; attribute only the first to the construction.
@@ -87,8 +87,9 @@ test; `latex-math-writing` for the prose.
 The table in [claims and status](references/claims-and-status.md#7-never-claim) gives each claim, why not, and what to
 say instead: the prose is correct in a referee's sense; on route S, that anything is verified or independent of the
 source; an agreement statistic as accuracy; a set comparison as an edge check; a loaded build as a rebuild; anything
-stronger than the authority proves; priority or a complete literature review; that a status label, a passed check or
-a review certifies correctness.
+stronger than the authority proves; priority or a complete literature review; that a status label, a passed check or a
+review certifies correctness; that a rewrite's check found no error
+([L65](../enslopify/references/lessons-learned.md#l65)).
 
 ## Scripts and assets
 

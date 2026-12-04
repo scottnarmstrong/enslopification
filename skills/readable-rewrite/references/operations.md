@@ -16,8 +16,13 @@ WORK/<key>/logs/        status (start/end lines with rc), out.md, err
 claude -p "$(cat notes/BRIEF.md)" --model <strongest> --effort xhigh --permission-mode dontAsk \
   --add-dir <old paper> --add-dir <pilot> --add-dir <rulebook dir> --add-dir <admired paper> \
   --allowedTools Read Grep Glob "Edit(paper/sections/<file>)" "Edit(notes/**)" \
-  "Bash(bash paper/build.sh)" "Bash(pdftoppm:*)" "Bash(pdftotext:*)" "Bash(grep:*)" "Bash(wc:*)" "Bash(diff:*)"
+  "Bash(bash paper/build.sh)" "Bash(pdftoppm:*)" "Bash(pdftotext:*)" "Bash(grep:*)" "Bash(wc:*)" "Bash(diff:*)" \
+  "Bash(python3 <scripts>/measure_taste.py:*)"
 ```
+
+`scripts/measure_taste.py [--base OLD] [--pages N] [--list] [--gate] DIR` counts the rulebook's countable rules
+(definitions, paragraphs over the inline-formula threshold, inline built-up fractions, described step markers,
+numbered constants, listed words, uncited numbered displays) per file, against the baseline if given.
 
 Lessons from campaign C:
 - In `dontAsk` mode, file writes are governed by `Edit(path)` rules; `Write(path)` rules are not matched, and a writer
@@ -35,6 +40,14 @@ Lessons from campaign C:
   prompt first. A writer took 45-60 minutes for 8-15 pages of old text.
 - Write a waiter that exits when every `logs/status` has an `end` line (or one ends with a nonzero code), and run it
   in the background, so the orchestrator is woken when the roll-out lands.
+- Never edit a launcher script while jobs started from it are running. Bash reads a script as it executes it, so a
+  running launcher picks up the edited bytes after its agent exits, fails with a syntax error, and never writes its
+  `end` line: in campaign C nine writers finished their work but the waiter never fired. Copy the script to a new
+  name, or wait for the jobs to end.
+- Read-only checkers under `codex exec`: outside a git repository add `--skip-git-repo-check`, and outside a terminal
+  redirect stdin from `/dev/null`, or the run waits on stdin until it times out.
+- A waiter that falls back on `pgrep -f <pattern>` must not match its own command line (write the pattern as
+  `[r]un_writer.sh`); otherwise it waits forever.
 
 ## A line-numbered PDF for the author
 

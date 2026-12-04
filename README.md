@@ -145,6 +145,7 @@ the author, reviewers from a different model family, measured length, and an exa
 | [`cross-section-consistency`](skills/cross-section-consistency/) | sections or statement groups written in parallel: handoff contracts, routed inputs, one verdict per citation, repairs on both sides, a full final sweep |
 | [`referee-adjudication`](skills/referee-adjudication/) | every complete draft: a referee read by another family, an author-persona read of Part I, adjudication of every suggestion against the text and the authority, a diff audit of every revision, stopping rules, typography passes, editorial plans |
 | [`readable-rewrite`](skills/readable-rewrite/) | a correct paper that nobody wants to read (often the output of the other skills): the author's standing licenses, a rulebook from his own words, one strong writer per section who understands, plans and writes fresh, a pilot he critiques, then a parallel roll-out, integration and a check that the mathematics is unchanged |
+| [`errata-patch`](skills/errata-patch/) | a paper formalized after it was written: the formalization decides the statements and the approved draft the proofs; every finding and deviation classified, printed proofs kept where correct, a minimal patch with a diff audit, the ledgers carried over, the pin moved |
 | [`honest-publication`](skills/honest-publication/) | the public repository, disclosure of AI authorship for each route, precise language for what was checked (kernel, statement comparison, audits, prose), status tables and markers, correspondence tables with each statement's support, provenance, what not to claim |
 
 Each skill is a folder whose `SKILL.md` both Claude Code and Codex read, with `references/` for detail, `scripts/`
@@ -163,7 +164,8 @@ enslopify (route, phases, decisions, budgets)
  ├─ 7 drafts:    referee-adjudication (referee, author-persona read, diff audits, typography)
  └─ 8 publish:   honest-publication
 
- any correct draft that reads badly: readable-rewrite (licenses, rulebook, pilot, roll-out, check)
+ any correct draft that reads badly: readable-rewrite (licenses, rulebook, measured rules, pilot, roll-out, check)
+ a formalization's findings against an approved draft: errata-patch (classes, minimal patch, diff audit, re-pin)
 ```
 
 Every skill cites the shared [lessons learned](skills/enslopify/references/lessons-learned.md) by ID: the concrete

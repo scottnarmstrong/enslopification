@@ -19,10 +19,10 @@ Rules for the opening part:
 2. **Definitions: only those needed to state the main theorems and the principal statements**, in dependency order,
    each by formula with one sentence of purpose and at most three sentences of interpretation. Machinery that only
    proofs use is defined in the section that uses it. A section that is mostly definitions has failed.
-3. **Principal statements**, typeset faithfully from the spine (one result per statement, quantifiers first,
-   conclusion displayed). Before each, one or two sentences on its role; after it, the idea of its proof in about 5
-   to 12 lines (the mechanism, the key estimate, where the smallness comes from) and a pointer to the section that
-   proves it, by `\ref`. Each principal statement gets its own owner review: correct against the spine and the
+3. **Principal statements**, typeset faithfully from the spine (one result per statement, quantifiers first, conclusion
+   displayed). Before each, one or two sentences on its role; after it, the idea of its proof in about 5 to 12 lines
+   (the mechanism, the estimate that removes the obstacle, where the smallness comes from) and a pointer to the section
+   that proves it, by `\ref`. Each principal statement gets its own owner review: correct against the spine and the
    Lean; understandable from the text before it; giving each of its uses what it needs.
 4. **The deduction**: a complete proof of the main theorems from the principal statements, in numbered steps, each
    citing what it uses by `\ref`, with the order in which objects and constants are chosen; then each clause of the

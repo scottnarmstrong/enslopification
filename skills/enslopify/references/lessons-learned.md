@@ -1,6 +1,7 @@
 # Lessons learned
 
-The failures met in three campaigns that took long agent-produced proofs to papers, and the fix adopted for each.
+The failures met in three campaigns that took long agent-produced proofs to papers, and in later work of the same
+kind, and the fix adopted for each.
 - **Campaign A** (route L): a formal construction of about one million lines, released with no informal proof, taken
   to a two-part manuscript of 226 pages, then 265.
 - **Campaign B** (route LS): a 166-page paper with a formalization of about 429,000 lines, taken to a 176-page rewrite,
@@ -385,6 +386,17 @@ complete; report only a sketch that says something false or names a mechanism th
 **Fix:** put the detail standard into every reviewer's brief; give sketches a template (role, mechanism, pointer, no
 constants) (`writing-workflow`, `exposition-standards`).
 
+<a id="l62"></a>
+### L62. Over-definition was measurable, and only a measured target removed it
+
+An agent-written draft defined several times more local objects per page than its exemplar, gave letters to
+expressions a formula writes in a few symbols, used letters with several meanings and numbered its constants. The
+rulebook already forbade much of this, but nothing counted it. A reader's critique supplied counts; whole-paper letter
+and parameter tables and measured targets then brought the density below the exemplar's and shortened the paper. What
+the reader still found afterwards was what no script counted.
+**Fix:** count the rulebook's countable rules by script, before and after, and gate every integration on them
+(`readable-rewrite`).
+
 ## Review and revision
 
 <a id="l25"></a>
@@ -437,6 +449,25 @@ principal repairs, scripted 132 identities and cut 10.3%. In campaign C each dra
 author-persona read by another family, and a diff audit of every revision.
 **Fix:** stop same-family rounds when counts reach single digits and regressions dominate; then a required pass by
 another family; audit every revision on its diff (`referee-adjudication`).
+
+<a id="l63"></a>
+### L63. A second reader's rules that conflict with the rulebook go to the author first
+
+A designated reader's critique listed its conflicts with the rulebook before anything else, each with both texts, the
+rule's source tag and boxes to tick. The author took the reader's form over two of the orchestrator's hypotheses and
+kept one of his own rules, saying what replaces the practice the reader objected to.
+**Fix:** record a designated reader's rules with their own source tag, list conflicts first, and let the author decide
+each (`readable-rewrite`).
+
+<a id="l64"></a>
+### L64. Bringing a paper into line with its formalization means its statements, not its proofs
+
+A sync of an approved draft with its later formalization adopted every formal proof route and every erratum fix as
+the formal proof has it. It rewrote a large part of the text, replaced correct printed proofs by longer formal routes,
+grew the paper and retired the ledgers, and it was rejected. Most deviations had been chosen for reasons of
+formalization. A minimal patch of the approved draft fixed the same errors and kept nearly every printed proof.
+**Fix:** the formalization is the authority for statements, the approved draft for proofs; classify every item;
+patch, never rewrite; keep the ledgers with new places (`errata-patch`).
 
 ## Operations
 
@@ -575,6 +606,16 @@ Campaigns produce research beyond the paper (open problems, side studies), and u
 other groups' drafts, the author's remarks. Once pushed, any of these can be copied.
 **Fix:** keep byproducts in an ignored folder outside every pushed repository; ask before publishing anything from
 it; add its topics to the hygiene pattern list so that a public commit mentioning them fails (`honest-publication`).
+
+<a id="l65"></a>
+### L65. A rewrite inherits its source's errors, so its check cannot say there are none
+
+A reading guide said that the check of a rewrite found no error in the mathematics of the earlier draft. The check had
+compared the two drafts, and the formalization of the earlier draft already listed confirmed errors that the rewrite
+had not corrected.
+**Fix:** carry the confirmed errata of any running formalization or audit, at the start of a rewrite and before
+release; say what a check compared; list the errata carried, by ID (`honest-publication`, `readable-rewrite`,
+`errata-patch`).
 
 ## Adding a lesson
 

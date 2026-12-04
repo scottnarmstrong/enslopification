@@ -83,4 +83,41 @@ if command -v pdflatex > /dev/null; then
 else
   echo "skip: build.sh (no pdflatex)"
 fi
+# --- measure_taste.py on a synthetic old and new text
+m="$tmp/measure"; mkdir -p "$m/old" "$m/new"
+{ printf 'Let $a\\coloneqq 1$ and $b\\coloneqq 2$.\n\n'
+  printf 'Dense:'; for i in $(seq 1 16); do printf ' $x_%d$' "$i"; done; printf '.\n\n'
+  printf '\\emph{Step 1: the key bound.} We recall $\\frac12$ and $C_1$, $C_2$.\n'
+  printf '\\begin{equation}\\label{e.unused} y=\\frac{1}{2}\\end{equation}\n'
+  printf '\\begin{equation}\\label{e.used} z=1\\end{equation}\nBy \\eqref{e.used}.\n'; } > "$m/old/a.tex"
+printf 'Let $a=1$.\n\n\\emph{Step 1.} We show $\\nf12$.\n' > "$m/new/a.tex"
+python3 "$S/measure_taste.py" --list "$m/old" > "$tmp/out" || fail "measure_taste.py failed"
+grep -q '^| a.tex | 2 | 1 | 1 | 1 | 2 | 2 | 1 |$' "$tmp/out" || { cat "$tmp/out"; fail "measure_taste.py counts"; }
+grep -q 'uncited: e.unused' "$tmp/out" || fail "uncited label not listed"
+grep -q 'uncited: e.used$' "$tmp/out" && fail "a cited label was listed"
+ok "measure_taste.py counts"
+python3 "$S/measure_taste.py" --gate "$m/old" > /dev/null && fail "gate passed on the old text"
+python3 "$S/measure_taste.py" --gate --base "$m/old" --pages 1 --base-pages 1 "$m/new" > "$tmp/out" \
+  || { cat "$tmp/out"; fail "gate failed on the new text"; }
+grep -q '| a.tex | 2 -> 0 |' "$tmp/out" && grep -q 'GATE PASSED' "$tmp/out" || { cat "$tmp/out"; fail "baseline table"; }
+ok "measure_taste.py baseline and gate"
+mkdir -p "$m/edge"
+cat > "$m/edge/e.tex" <<'TEX'
+Costs \$5 and \$6; see \autoref{key} and \cite[see {a key note}]{key}. Here \coloneqqname is a macro.
+% a comment line, key
+A table row\\[2pt] then $a$ and $b$.
+\begin{align}
+x &= 1 \label{e.cited} \\
+y &= 2 \\
+z &= 3 \notag
+\end{align}
+\begin{equation*} w = 4 \tag{T} \end{equation*}
+By \eqref*{e.cited}.
+TEX
+python3 "$S/measure_taste.py" --list "$m/edge" > "$tmp/out" || fail "measure_taste.py on edge cases"
+grep -q '^| e.tex | 0 | 0 | 0 | 0 | 0 | 1 | 2 |$' "$tmp/out" || { cat "$tmp/out"; fail "edge-case counts"; }
+grep -q 'e.tex:1: words: Costs' "$tmp/out" && grep -q 'e.tex:6: uncited: (numbered, no label)' "$tmp/out" \
+  && grep -q 'e.tex:9: uncited: (numbered, no label)' "$tmp/out" || { cat "$tmp/out"; fail "edge-case places"; }
+ok "measure_taste.py masks comments, escapes and references; counts unlabelled numbered rows"
+
 echo "smoke_readable-rewrite: $pass checks passed"

@@ -74,7 +74,9 @@ Each phase ends with a deliverable; ★ marks an author decision. Details: [phas
    typography ([referee-adjudication](../referee-adjudication/SKILL.md)). Repeat until the rounds converge. ★
 8. **Publish honestly** ([honest-publication](../honest-publication/SKILL.md)).
 
-Adding a theorem after a draft exists: [extensions](references/extensions.md). Running agents, launches, backups,
+Adding a theorem after a draft exists: [extensions](references/extensions.md). A correct draft that reads badly:
+[readable-rewrite](../readable-rewrite/SKILL.md). Findings of a formalization made after the paper:
+[errata-patch](../errata-patch/SKILL.md). Running agents, launches, backups,
 pushes: [operations](references/operations.md). Size the campaign by
 [sizing](references/phases.md#sizing-the-campaign).
 

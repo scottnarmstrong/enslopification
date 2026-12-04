@@ -1,0 +1,4 @@
+interface:
+  display_name: "Errata Patch"
+  short_description: "Bring an approved paper into line with its formalization's findings by a minimal patch, then re-pin"
+  default_prompt: "Use $errata-patch to carry the formalization's findings into the approved draft: classify every item, patch minimally, check the diff, then move the pin."

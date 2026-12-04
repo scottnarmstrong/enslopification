@@ -18,12 +18,10 @@ Add the sentence that ties them together: a correct formal declaration does not 
 statement has kept its hypotheses and quantifiers, or that a prose proof proves that statement.
 
 **What a script verified, and what it did not.** Of the agents' comparison only the record is checked mechanically:
-`check_correspondence.py` verifies that every numbered statement has a row, that every listed name is in the closure
-and that the pins hold; the driver of `writing-workflow` verifies that each review report has its minimum length and a
-verdict line. A label mentioned in a report is not a statement compared. Write "the agents compared every numbered
-statement" only when **each item has its own review record**: a verdict, with the statement and the declarations
-read, in a report of the comparison, kept per item. No script verifies that a reviewer compared a statement, nor
-that the comparison is right.
+`check_correspondence.py` checks rows, closure and pins; the driver of `writing-workflow` checks each report's length
+and verdict line. A label mentioned in a report is not a statement compared. Write "the agents compared every
+numbered statement" only when **each item has its own review record**: a verdict, with the statement and the
+declarations read. No script verifies that a reviewer compared a statement, nor that the comparison is right.
 
 <a id="route-s-and-route-ls"></a>
 ## 2. Route S and route LS
@@ -72,14 +70,13 @@ Wordings for both routes: [disclosure wordings](../assets/disclosure-wordings.md
 
 ## 4. Wordings: under construction, and finished
 
-Fill in [the templates](../assets/disclosure-wordings.md), one set per route. The finished wording is shorter than
-the under-construction one: the kinds of checking are named, and the prose proofs remain subject to mathematical
-review. Rules:
+Fill in [the templates](../assets/disclosure-wordings.md), one set per route. The finished wording is shorter: the
+kinds of checking are named, and the prose proofs remain subject to review. Rules:
 
 - Switch wordings only when the author declares the text finished and the markers come off.
 - **Preconditions** before a wording goes into the PDF: the table is public before any text says so; "compared every
   numbered statement" only as section 1 allows; the axiom sentence matches the log; the section it points to exists.
-- If human mathematicians later referee or read the text, say who read what, in the author's words.
+- If human mathematicians later read the text, say who read what, in the author's words.
 
 ## 5. Status words with defined meanings
 
@@ -88,8 +85,8 @@ Every status word on a public page is defined by the review it records and by wh
 *reviewed* (the full review cycle ran; not that a human read it), section *checked* (the author read it and the
 changes were made; not a referee's report), outline *draft*, *compared*, *edited* (one more model review each),
 glossary *certain*, *probable*, *tentative* (the strength of an interpretation, not a review status). *Checked* is
-only for a section the author has read: campaign A's map used it with two meanings. Statuses are dated, with one line
-on what changed and what comes next. A status of the explanation never implies that the formal result is unproved.
+only for a section the author has read (campaign A's map used it with two meanings). Statuses are dated. A status
+of the explanation never implies that the formal result is unproved.
 
 ## 6. Under-construction markers
 
@@ -113,10 +110,12 @@ on what changed and what comes next. A status of the explanation never implies t
 | priority, or a complete literature review | a description of features is not a literature comparison ([L58](../../enslopify/references/lessons-learned.md#l58)) | "not a systematic literature comparison or a claim of priority for each ingredient"; a table of mechanism, closest earlier result and present use |
 | collaboration or a status as review | they record who took part and which agent review ran | say who read what |
 | a complete or finished proof, while markers are up | the text is a draft | first draft, under construction |
+| that a rewrite's check found "no error in the mathematics" | it compared the rewrite with its source, which shares its errors, and the formalization may already list some ([L65](../../enslopify/references/lessons-learned.md#l65)) | what the check compared and found; the errata carried, by ledger ID |
+| anything citing an unpublished draft | readers cannot find what it quotes | publish the draft, or cite a public one |
 
 ## 8. The FAQ and its evidence table
 
-Answer the questions readers ask (what exactly is proved, what was checked by Lean and what by agents, whether the
-English statement is faithful, whether the graph verifies the explanations, how to report and cite) in a few sentences
-each, linking to the exact anchor, never claiming beyond the statement page. End with the evidence table: one row per
+Answer the questions readers ask (what is proved, what Lean checked and what agents checked, whether the English
+statement is faithful, whether the graph verifies the explanations, how to report and cite) briefly, linking to the
+exact anchor, never claiming beyond the statement page. End with the evidence table: one row per
 check, with what it establishes and what it does not ([template](../assets/faq-evidence-table.template.md)).

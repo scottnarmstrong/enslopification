@@ -23,8 +23,9 @@ What each part is for:
 ## The situation
 
 The paper is "[title]" ([N] pages).
-- Its mathematics is certified by [the Lean formalization | the independent audits], so its correctness is not in
-  question.
+- Its mathematics is certified by [the Lean formalization | the independent audits], except for the confirmed errata
+  listed in [ledger, at revision], which this rewrite carries as listed in `ERRATA-CARRIED.md`. Report any other error
+  you find.
 - Agents wrote it under refute-first correctness audits and page budgets, and nothing in that process stood for a
   human reader. The result is dense, formalization-shaped prose: no ideas stated, exact constants everywhere,
   notation introduced in bulk, walls of inline mathematics, and sentences about the document's own logic.
@@ -43,6 +44,9 @@ read it.
 - **The model to imitate:** [the approved pilot sections, and their writers' reports].
 - **The old paper, read-only:** [path]. [Which sections are approved and do not change.]
 - **Style authority:** `[path]/TASTE.md`. Where it conflicts with anything else, TASTE.md wins.
+- **Whole-paper tables, binding:** `[path]/LETTERS.md` (one meaning per letter: check it before you choose a letter,
+  and report any new one) and `[path]/PARAMETERS.md` (every parameter and smallness condition, fixed once; never
+  shrink a parameter inside a proof).
 - **The register for proofs:** [the admired paper, path]. Read several of its proofs and notice how they open, what
   they display, what they leave out, and how they name their steps.
 - **Your notes and report** go in `WORKDIR/notes/`. Write nothing outside `SECFILES` and `WORKDIR/notes/`.
@@ -68,10 +72,12 @@ read it.
    proof or omitted as routine; how each section-opening and proof-opening paragraph will go.
 4. **Write from the plan.** The old text is a correctness reference, not a draft to polish. Do not copy its sentences;
    editing it sentence by sentence keeps its shape, and its shape is the problem. Write each proof as you would
-   explain it to a colleague who will check the details: first the idea; then the argument, with the key estimates
-   displayed; routine checks compressed to a clause or omitted.
+   explain it to a colleague who will check the details: first the idea; then the argument, with the estimates that
+   carry it displayed; routine checks compressed to a clause or omitted.
 5. **Check.** Compile and look at every page of your section. Reread it as a reader who has just finished Part I. Run
-   through the rules of TASTE.md one by one against your text. Check that every claim you kept is still true.
+   through the rules of TASTE.md one by one against your text, and run `python3 [path]/measure_taste.py --list
+   WORKDIR/paper/sections`; fix every hit in your files or say in the report why it stays. Check that every claim
+   you kept is still true.
 6. **Report** in `notes/REPORT.md`.
 
 Do all the work yourself, in this session. Do not launch background tasks or subagents: they are killed when the
